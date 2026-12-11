@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GCC Fuel &amp; Trip Platform</title><meta name="theme-color" content="#0b1017">
+<style>
+:root{--bg:#0b1017;--panel:#131b27;--line:#2a3a50;--ink:#e8eef6;--dim:#8fa1b8;--acc:#5aa9ff;--amber:#ffb020;--red:#f0524f;--ok:#4fc9a0;color-scheme:dark}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:radial-gradient(1000px 500px at 50% -10%,#16223a 0,#0b1017 60%) fixed,#0b1017;color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,h3,.num{font-family:"Arial Narrow",system-ui,sans-serif;margin:0}h1{font-size:23px}h2{font-size:21px;margin-bottom:6px}h3{font-size:17px;margin:10px 0 4px}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:10px 14px 0}
+button,input,select,textarea{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 11px;font:inherit;min-height:38px}
+button{cursor:pointer}button:active{transform:scale(.98)}button.pri{background:var(--acc);border-color:var(--acc);color:#04101f;font-weight:600}button.danger{border-color:var(--red);color:#ffb3b1}button:disabled{opacity:.5}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}input[type=checkbox]{width:19px;height:19px;min-height:0;accent-color:var(--amber);vertical-align:middle}
+nav{display:flex;gap:2px;padding:10px 10px 0;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:none}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;background:none;color:var(--dim);font:600 15px system-ui;padding:9px 12px;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc);background:rgba(90,169,255,.12)}nav button.lock{opacity:.65}
+main{padding:12px 14px 60px;max-width:1040px;margin:auto}section{display:none}section.on{display:block}
+.card{background:rgba(19,27,39,.92);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.dim{color:var(--dim)}.sm{font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}.grid2>.card{margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:13px;background:rgba(19,27,39,.85)}
+.dot{width:10px;height:10px;border-radius:50%;background:#556}.dot.g{background:var(--ok)}.dot.a{background:var(--amber)}.dot.r{background:var(--red)}
+.bn{border-radius:10px;padding:9px 13px;margin:8px 0;border:1px solid;font-size:14px}.bn.red{background:#5a1515;border-color:#b33;color:#ffd5d3;animation:pl 1s infinite}.bn.amber{background:#5f4510;border-color:#a8791c;color:#ffe9b8}.bn.blue{background:#16395e;border-color:#25598d;color:#cfe5ff}.bn.green{background:#12402f;border-color:#26745a;color:#c8f3e2}
+@keyframes pl{50%{filter:brightness(1.5)}}@media(prefers-reduced-motion:reduce){.bn.red{animation:none}}
+.hero{padding:0;overflow:hidden;position:relative}.hero svg{display:block;width:100%;height:auto}
+.spd{position:absolute;top:10px;left:14px;pointer-events:none}.spd .num{font-size:64px;line-height:.9;font-weight:700}.spd small{color:var(--dim);display:block}
+.hchips{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+.t{background:rgba(19,27,39,.92);border:1px solid var(--line);border-radius:12px;padding:9px 12px}.t span{font:600 11px system-ui;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
+.t b{display:block;font:700 27px "Arial Narrow",system-ui;line-height:1.15}.t b small{font-size:13px;color:var(--dim);font-weight:400;margin-left:3px}.t em{display:block;font-style:normal;font-size:11px;color:var(--amber)}
+.sec{font:600 12px system-ui;letter-spacing:.12em;color:var(--dim);margin:18px 0 6px;text-transform:uppercase}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border-radius:999px}.chips button.on{background:var(--acc);border-color:var(--acc);color:#04101f;font-weight:600}
+label.f{display:grid;gap:3px;font-size:13px;color:var(--dim)}label.f input,label.f select{color:var(--ink);width:100%}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--dim);font-size:12px;text-transform:uppercase}td input,td select{width:100%;min-width:80px}.tw{overflow-x:auto}
+.bd{font-size:11px;border:1px solid;border-radius:9px;padding:1px 7px;white-space:nowrap;display:inline-block}
+.bd.verified_factory_this_market,.bd.factory_other_market{color:var(--ok)}.bd.third_party{color:var(--acc)}.bd.owner_reports,.bd.owner_supplied,.bd.override{color:var(--amber)}.bd.needs_source{color:var(--red)}
+.stp{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.stp .x{flex:1;min-width:0}.stp button{min-height:34px;padding:4px 9px}
+.tank{border:1px solid var(--line);border-radius:12px;padding:10px;background:rgba(11,16,23,.5)}.tank.act{border-color:var(--amber)}
+.bar{height:8px;border-radius:4px;background:#22324a;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ok);width:0}
+pre{background:#0a0e14;border:1px solid var(--line);border-radius:9px;padding:10px;max-height:240px;overflow:auto;white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Consolas,monospace;margin:6px 0}
+.tx{color:#ffb020}.rx{color:#4fc9a0}.er{color:#f0524f}.ds{color:#8fa1b8}
+.big{font:700 46px "Arial Narrow",system-ui;line-height:1}.tapb{width:100%;min-height:96px;font:700 28px "Arial Narrow",system-ui;background:var(--amber);color:#1a1405;border:0;border-radius:18px}
+.hg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.hg button{text-align:left;min-height:56px}.hg .ok{border-color:var(--ok)}.hg .watch{border-color:var(--amber)}.hg .fix{border-color:var(--red)}
+#map{height:60vh;border-radius:10px;background:#1a2333}
+</style></head><body>
+<header><div><h1>GCC Fuel &amp; Trip Platform</h1><div class="dim sm" id="subT"></div></div>
+<div class="row" style="margin:0"><select id="vehSel" aria-label="Active vehicle"></select><span class="chip"><i class="dot" id="gDot"></i><span id="gTxt">GPS off</span></span><span class="chip" id="netChip">Online?</span><span class="chip" id="planChip">Local mode</span></div></header>
+<nav role="tablist" id="tabs"></nav>
+<main>
+<!-- ========== GPS MONITOR ========== -->
+<section id="s-gps" class="on">
+<div id="alerts"></div>
+<div class="card hero">
+<svg viewBox="0 0 900 400" role="img" aria-label="Flat side profile of a Toyota Land Cruiser 100 Series">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2536"/><stop offset="1" stop-color="#0c121b"/></linearGradient>
+<linearGradient id="paint" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#eef0f3"/><stop offset=".75" stop-color="#d3d8de"/><stop offset="1" stop-color="#aab1bb"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16222f"/><stop offset=".5" stop-color="#32495f"/><stop offset="1" stop-color="#0d151e"/></linearGradient>
+<linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3f46"/><stop offset="1" stop-color="#15181d"/></linearGradient>
+<radialGradient id="tire"><stop offset=".8" stop-color="#1d1f23"/><stop offset="1" stop-color="#07080a"/></radialGradient>
+<radialGradient id="rim"><stop offset="0" stop-color="#f3f5f7"/><stop offset=".75" stop-color="#b6bcc5"/><stop offset="1" stop-color="#737a85"/></radialGradient>
+<clipPath id="bclip"><path id="bodyP" d="M56,297 L52,266 L50,205 L60,150 L70,44 Q72,32 84,31 L508,29 Q524,29 532,38 L640,140 Q646,147 658,148 L796,152 Q810,154 817,166 L842,212 Q850,224 852,246 L854,276 Q854,297 840,297 Z"/></clipPath>
+<filter id="blur"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>
+<rect width="900" height="400" fill="url(#bg)"/><rect y="336" width="900" height="64" fill="url(#road)"/><path id="dash" fill="#e8e2cc" opacity=".8"/>
+<ellipse cx="450" cy="338" rx="410" ry="9" fill="#000" opacity=".55" filter="url(#blur)"/>
+<g fill="#20242b"><rect x="96" y="12" width="412" height="5" rx="2"/><rect x="108" y="12" width="5" height="19"/><rect x="213" y="12" width="5" height="19"/><rect x="318" y="12" width="5" height="19"/><rect x="423" y="12" width="5" height="19"/><rect x="494" y="12" width="5" height="19"/></g>
+<use href="#bodyP" fill="url(#paint)"/>
+<g clip-path="url(#bclip)"><rect x="40" y="236" width="830" height="62" fill="#3c424c"/><rect x="40" y="236" width="830" height="3" fill="#5a616d"/><rect x="40" y="148" width="830" height="3" fill="#aab1bb"/><rect x="52" y="152" width="810" height="22" fill="#fff" opacity=".35"/>
+<path d="M262,150 L262,272 M416,150 L416,272 M634,150 L634,272" stroke="#000" stroke-opacity=".22" stroke-width="2" fill="none"/><circle cx="234" cy="271" r="78" fill="#080a0d"/><circle cx="704" cy="271" r="78" fill="#080a0d"/></g>
+<use href="#bodyP" fill="none" stroke="#7d8591" stroke-width="1.2"/>
+<path id="glowP" d="M56,297 L52,266 L50,205 L60,150 L70,44 Q72,32 84,31 L508,29 Q524,29 532,38 L640,140 Q646,147 658,148 L796,152 Q810,154 817,166 L842,212 Q850,224 852,246 L854,276 Q854,297 840,297 Z" fill="none" stroke="#f0524f" stroke-width="5" opacity="0"/>
+<g fill="url(#glass)"><path d="M82,56 L252,52 L252,143 L76,147 Z"/><path d="M272,50 L406,48 L406,142 L272,144 Z"/><path d="M426,47 L520,46 Q530,46 537,54 L628,138 L628,142 L426,142 Z"/></g>
+<path d="M120,60 L160,59 L110,146 L80,146 Z M300,52 L330,51 L292,143 L272,143 Z M450,48 L480,47 L440,142 L426,142 Z" fill="#fff" opacity=".1"/>
+<rect x="372" y="164" width="36" height="7" rx="3" fill="#cfd4da"/><rect x="226" y="164" width="30" height="7" rx="3" fill="#cfd4da"/><rect x="448" y="164" width="36" height="7" rx="3" fill="#cfd4da"/>
+<path d="M628,124 L652,120 L657,136 L634,141 Z" fill="#1b2027"/><rect x="290" y="276" width="360" height="10" rx="5" fill="#242932"/><rect x="290" y="276" width="360" height="2" fill="#8a919c"/>
+<rect id="tail" x="50" y="170" width="13" height="56" rx="3" fill="#7a1114"/><rect x="44" y="248" width="34" height="42" rx="6" fill="#2d323a"/>
+<path id="head" d="M806,160 L832,198 L812,200 L797,159 Z" fill="#ffe9b0" opacity=".55"/><path d="M826,236 L852,238 L854,288 L838,297 L828,297 Z" fill="#2d323a"/><circle cx="838" cy="266" r="7" fill="#d8dde3"/>
+<g class="w" transform="translate(234,271)"><circle r="64" fill="url(#tire)"/><circle r="48" fill="url(#rim)"/><circle r="40" fill="#15181c"/><g class="sp"></g><circle r="12" fill="url(#rim)"/></g>
+<g class="w" transform="translate(704,271)"><circle r="64" fill="url(#tire)"/><circle r="48" fill="url(#rim)"/><circle r="40" fill="#15181c"/><g class="sp"></g><circle r="12" fill="url(#rim)"/></g>
+</svg>
+<div class="spd"><div class="num" id="bigSpd">--</div><small>km/h · GPS</small></div>
+<div class="hchips"><span class="chip"><i class="dot" id="limDot"></i>Limit <b id="limTxt">120</b></span><span class="chip"><i class="dot" id="borDot"></i><span id="borPill">Border --</span></span><span class="chip"><i class="dot a"></i><span id="tkPill">Tank --</span></span><span class="chip"><i class="dot" id="accDot"></i><span id="accTxt">GPS --</span></span></div>
+</div>
+<div class="row"><button class="pri" id="gpsBtn">Start GPS</button><label class="chip"><input type="checkbox" data-s="snd"> Sound</label><label class="chip"><input type="checkbox" data-s="vib"> Vibrate</label><label class="chip"><input type="checkbox" id="wake" checked> Keep screen awake</label></div>
+<div class="grid2">
+<div class="card"><h2>Speed limit alert</h2><div class="chips" id="presets"></div><div class="row"><button id="lm5">−5</button><button id="lm1">−1</button><input type="number" id="limIn" min="5" max="300" style="width:90px" aria-label="Custom limit"><button id="lp1">+1</button><button id="lp5">+5</button><span class="dim">km/h custom</span></div><p class="dim sm">Always follow posted signs: limits vary by road and vehicle.</p></div>
+<div class="card"><h2>Fuel tanks</h2><div class="row"><button id="tkMain">Main tank</button><button id="tkSub">Sub tank</button><button id="refillBoth" class="pri">Refill both full</button></div><div class="grid2" id="tanks"></div></div></div>
+<div class="row"><button id="tripBtn">Start trip</button><button id="tripDiscard" class="danger">Discard trip</button><span class="dim sm" id="tripNote"></span></div>
+<div class="sec">Trip (live GPS)</div><div class="tiles" id="tripT"></div>
+<div class="sec">Fuel (estimates)</div><div class="tiles" id="fuelT"></div>
+<div class="sec">Rough estimates (Est.)</div><div class="tiles" id="estT"></div>
+</section>
+
+<!-- ========== GARAGE ========== -->
+<section id="s-garage">
+<div class="card"><h2>Vehicle selector</h2><div class="fg"><label class="f">Make<select id="sMake"></select></label><label class="f">Model<select id="sModel"></select></label><label class="f">Generation / years<select id="sGen"></select></label><label class="f">Market · trim · engine<select id="sVar"></select></label></div>
+<div id="customF" hidden class="fg" style="margin-top:8px"><label class="f">Name<input id="cName" placeholder="e.g. Nissan Patrol"></label><label class="f">Fuel<select id="cFuel"><option>petrol</option><option>diesel</option></select></label><label class="f">Engine (cc)<input id="cDisp" type="number" placeholder="4000"></label><label class="f">Main tank (L)<input id="cMain" type="number"></label><label class="f">Sub tank (L)<input id="cSub" type="number"></label><label class="f">Highway L/100<input id="cHwy" type="number" step=".1"></label><label class="f">City L/100<input id="cCity" type="number" step=".1"></label></div>
+<div class="row"><button class="pri" id="useVeh">Add to garage &amp; use</button><span class="dim sm" id="garNote"></span></div></div>
+<div class="card"><h2>Factory specs</h2><div id="specCard"></div></div>
+<div class="card"><h2>Your overrides (this vehicle)</h2><p class="dim sm">Leave blank to use the catalog value. Overrides are saved per vehicle and shown as “override”.</p><div class="fg" id="ovF"></div><details style="margin-top:8px"><summary>Gearing for the rough RPM estimate</summary><p class="dim sm">Assumed placeholders: edit to match your vehicle.</p><div class="fg" id="gearF"></div></details></div>
+<div class="card"><h2>Garage</h2><div id="garList"></div></div>
+</section>
+
+<!-- ========== TRIP PLANNER ========== -->
+<section id="s-plan">
+<div class="card"><h2>Trip planner</h2><div class="fg"><label class="f">Start<select id="pS"></select></label><label class="f">Destination<select id="pD"></select></label></div>
+<div class="fg" id="pSC" style="margin-top:6px" hidden><label class="f">Start label<input data-pl="start.label"></label><label class="f">Start lat, lon<input id="pSll" placeholder="24.45, 54.37"></label></div>
+<div class="fg" id="pDC" style="margin-top:6px" hidden><label class="f">Destination label<input data-pl="dest.label"></label><label class="f">Destination lat, lon<input id="pDll" placeholder="26.42, 50.09"></label></div>
+<h3>Intermediate stops</h3><div id="stopList"></div>
+<div class="row"><select id="stAdd" style="flex:1;min-width:180px"></select><button id="stAddB">Add stop</button></div>
+<div class="fg"><label class="f">Custom stop label<input id="cstL"></label><label class="f">Custom lat, lon<input id="cstC" placeholder="25.36, 49.58"></label></div><div class="row"><button id="cstB">Add custom stop</button></div>
+<div class="fg" style="margin-top:8px"><label class="f">Detour factor (straight-line → road)<input type="number" step=".01" data-pl="detour"></label><label class="f">Average speed (km/h)<input type="number" data-pl="speed"></label><label class="f">Consumption basis<select data-pl="mode"><option value="hwy">Highway</option><option value="mix">Mixed</option><option value="city">City</option></select></label><label class="f">Fuel reserve to keep (L)<input type="number" data-pl="reserve"></label></div>
+<div class="row"><button class="pri" id="roadB">Refine with road routing (online)</button><span class="dim sm" id="roadNote"></span></div></div>
+<div class="card"><h2>Result</h2><div id="planRes"></div><div class="row"><a id="gLink" target="_blank" rel="noopener"><button class="pri">Open in Google Maps (multi-stop)</button></a></div></div>
+</section>
+
+<!-- ========== BORDERS ========== -->
+<section id="s-borders"><div class="card"><h2>GCC land borders</h2>
+<div class="fg"><label class="f">Distances from<select id="bRef"></select></label><label class="f">Approach warning radius (km)<input type="number" step=".5" data-s="border.r"></label><label class="f" style="align-content:end"><span><input type="checkbox" data-s="border.on"> Alerts on</span></label></div>
+<p class="dim sm">The alert fires once per approach at radius + the crossing’s tolerance, and re-arms after you move 1.5× that distance away. Crossings marked “approx” are town-level anchors until surveyed.</p>
+<div class="tw"><table><thead><tr><th>Crossing</th><th>Between</th><th>Distance</th><th>Location status</th><th>Alert</th></tr></thead><tbody id="bTab"></tbody></table></div>
+<div class="row"><button id="bRearm">Re-arm all alerts</button><button id="bSurvey">Save my GPS as a survey point</button></div><div id="surveyOut" class="dim sm"></div></div></section>
+
+<!-- ========== MAPS ========== -->
+<section id="s-maps"><div class="card"><h2>Maps</h2><div id="mapMsg" class="dim"></div><div id="map"></div></div></section>
+
+<!-- ========== CABLE ========== -->
+<section id="s-cable">
+<div class="card"><h2>Cable code check</h2><p class="dim sm">Code checking only. Nothing here sends K-Line init loops.</p></div>
+<div class="grid2">
+<div class="card"><h3>DLC3 flash codes (pin 13 TC → pin 4 CG)</h3><p class="dim sm">Ignition ON, engine off. Bridge pin 13 to pin 4, count the CHECK light blinks: first digit, pause, second digit. Remove the jumper afterwards. Confirm terminal names in your manual first.</p>
+<button class="tapb" id="tap">BLINK +1</button><div class="row"><div class="big" id="fcCur">0 · 0</div><span class="dim sm" id="fcHint"></span></div><div class="row"><button id="fcNext">Next digit</button><button id="fcClr">Clear</button></div></div>
+<div class="card"><h3>Web Serial: read stored codes (Mode 03)</h3><p class="dim sm">For CAN-bus cars. Chrome or Edge, saved file or https. Press each button yourself.</p><div class="row"><select id="cProto"><option value="6">CAN 11-bit 500k (ATSP6)</option><option value="7">CAN 29-bit 500k (ATSP7)</option></select><button class="pri" id="cCon">Connect</button><button id="cRd">Read (03)</button><button id="cDis">Disconnect</button></div><div id="cCodes"></div><pre id="cLog">Not connected.</pre></div></div>
+<div class="card"><h3 id="fcTitle">Flash-code table</h3><input id="fcQ" type="search" placeholder="Search code or meaning" style="width:100%"><div class="tw"><table><thead><tr><th>Code</th><th>Meaning</th><th>Trouble area</th></tr></thead><tbody id="fcTab"></tbody></table></div></div>
+</section>
+
+<!-- ========== MAINTENANCE & HEALTH ========== -->
+<section id="s-maint"><div class="card"><h2>Maintenance log</h2><div class="row"><label class="f" style="width:140px">Odometer (km)<input type="number" data-ov="odo"></label><button id="mTpl">Load vehicle template</button></div><div class="tw"><table><thead><tr><th>Job</th><th>Status</th><th>Date</th><th>Notes</th><th></th></tr></thead><tbody id="mTab"></tbody></table></div><div class="row"><input id="mNew" placeholder="Add a job…" style="flex:1;min-width:160px"><button id="mAdd">Add</button></div></div>
+<div class="card"><h2>Vehicle health</h2><p class="dim sm">Tap a tile to cycle: not checked → OK → Watch → Needs fix.</p><div class="hg" id="hGrid"></div><div class="row"><div class="big" id="hScore">--</div><span class="dim" id="hSum"></span></div></div></section>
+
+<!-- ========== ACCOUNT ========== -->
+<section id="s-acct"><div class="card"><h2>Account &amp; plan</h2><p class="dim sm">Local mode works with no backend. Add your Supabase URL and anon key to enable sign-in, cloud sync and Free vs Pro limits (Free: 1 vehicle, last 5 trips, as enforced by the database triggers in schema.sql).</p>
+<div class="fg"><label class="f">Supabase URL<input data-s="cloud.url" placeholder="https://xxxx.supabase.co"></label><label class="f">Anon key (public)<input data-s="cloud.key"></label><label class="f">Email<input id="aMail" type="email"></label><label class="f">Password<input id="aPw" type="password"></label></div>
+<div class="row"><button id="aIn" class="pri">Sign in</button><button id="aUp">Sign up</button><button id="aOut">Sign out</button><button id="aSync">Sync now</button><button id="aLoad">Load garage from cloud</button><button id="aPro">Check Pro</button></div><div id="aMsg" class="dim sm"></div></div>
+<div class="grid2"><div class="card"><h3>Free</h3><ul class="sm"><li>1 vehicle in the cloud garage</li><li>Last 5 trips</li><li>All live tools work offline</li></ul></div><div class="card"><h3>Pro</h3><ul class="sm"><li>Unlimited vehicles and trip history</li><li>Cloud sync across devices</li><li>Billing via Stripe or RevenueCat webhooks writing <code>subscriptions</code></li></ul></div></div>
+<div class="card"><h3>Trip history</h3><div id="hist"></div></div></section>
+</main>
+<script>
+"use strict";
+const SEED={"sources": [], "makes": [{"id": "toyota", "name": "Toyota"}], "models": [{"id": "toyota-land-cruiser", "make_id": "toyota", "name": "Land Cruiser"}], "generations": [{"id": "lc-j100", "model_id": "toyota-land-cruiser", "code": "100 Series", "year_from": 1998, "year_to": 2007}], "variants": [{"id": "toyota-lc100-gcc-gxr-1fz-fe", "generation_id": "lc-j100", "market": "GCC", "trim": "GXR", "engine_code": "1FZ-FE", "year_from": 2007, "year_to": 2007, "years_status": "owner_supplied", "displacement_cc": 4476, "cylinders": 6, "fuel_type": "petrol", "transmission": "Manual / Auto", "drive": "4WD", "tanks": [{"role": "main", "capacity_l": 96, "status": "owner_supplied", "note": "", "source_id": null}, {"role": "sub", "capacity_l": 45, "status": "owner_supplied", "note": "", "source_id": null}], "consumption": [{"cycle": "highway", "l_per_100km": 16.5, "status": "owner_supplied", "note": "", "source_id": null}, {"cycle": "city", "l_per_100km": 22.5, "status": "owner_supplied", "note": "", "source_id": null}], "obd": {"protocol": "DLC3 / Flash", "status": "owner_supplied", "flash_code_table": "rm321e-1fz-fe", "note": ""}, "maintenance_template": []}], "border_crossings": [{"id": "al-ghuwaifat", "name": "Al Ghuwaifat / Al Batha", "country_a": "UAE", "country_b": "KSA", "lat": 24.1281, "lon": 51.618, "coord_status": "verified", "tolerance_km": 1, "notes": "UAE-KSA border"}], "cities": [["Dubai", 25.2048, 55.2708], ["Dammam", 26.4207, 50.0888]], "flash_code_tables": [{"key": "rm321e-1fz-fe", "title": "1FZ-FE DLC3 Flash Codes", "codes": {}}]};
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nm=v=>v===null||v===undefined||v===""||!Number.isFinite(+v)?null:+v;
+const f1=(v,d=1)=>nm(v)===null?"--":(+v).toFixed(d);
+const KEY="fzj100.platform.v1",DEF_VARIANT="toyota-lc100-gcc-gxr-1fz-fe";
+const SRC=Object.fromEntries(SEED.sources.map(s=>[s.id,s])),VAR=Object.fromEntries(SEED.variants.map(v=>[v.id,v]));
+const GEN=Object.fromEntries(SEED.generations.map(g=>[g.id,g])),MOD=Object.fromEntries(SEED.models.map(m=>[m.id,m])),MK=Object.fromEntries(SEED.makes.map(m=>[m.id,m]));
+const BORD=SEED.border_crossings,CITIES=[...SEED.cities.map(([n,lat,lon])=>({n,lat,lon})),{n:"Al Hofuf",lat:25.3648,lon:49.5878}];
+const FLASH=Object.fromEntries(SEED.flash_code_tables.map(t=>[t.key,t]));
+const HEALTH0=[["oil","Engine oil"],["cool","Coolant and hoses"],["belt","V-belt"],["brk","Brakes"],["diff","Differentials"],["gbx","Gearbox oil"],["sus","Suspension"],["tyr","Tires and spare"],["bat","Battery"],["lig","Lights"],["wip","Wipers and washer"],["ac","A/C"],["plg","Spark plugs"],["exh","Exhaust"]];
+/* ---------- state ---------- */
+function newVeh(vid){const v=VAR[vid];return{id:"v"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),variantId:vid||null,name:v?`${MK[MOD[GEN[v.generation_id].model_id].make_id].name} ${MOD[GEN[v.generation_id].model_id].name} ${v.trim} ${v.engine_code}`:"Custom vehicle",custom:null,ov:{},tanks:{main:{level:null,km:0,L:0},sub:{level:null,km:0,L:0}},active:"main",calib:1,maint:(v&&v.maintenance_template||[]).map(([t,c,d])=>({t,c,s:"check",d:d||"",n:""})),health:{},cloudId:null}}
+const v0=newVeh(DEF_VARIANT);
+const DEFS={snd:true,vib:true,limit:{v:120,name:"Dubai"},border:{on:true,r:5},bstate:{},bref:"gps",
+ garage:[v0],activeId:v0.id,trip:{on:false,startedAt:null,dist:0,secs:0,fuel:0,max:0,by:{main:{km:0,L:0},sub:{km:0,L:0}}},history:[],
+ plan:{start:{v:"Dubai",label:"",lat:null,lon:null},dest:{v:"Dammam",label:"",lat:null,lon:null},stops:[{label:"Al Ghuwaifat / Al Batha",lat:24.1281,lon:51.618},{label:"Al Hofuf",lat:25.3648,lon:49.5878}],detour:1.25,speed:90,mode:"hwy",reserve:10,road:null},
+ cloud:{url:"",key:"",plan:"local"},fc:{gap:1400},pos:null,ui:{tab:"gps",sel:{make:"toyota",model:"toyota-land-cruiser",gen:"lc-j100",var:DEF_VARIANT}}};
+function merge(d,s){if(Array.isArray(d))return Array.isArray(s)?s:d;if(d&&typeof d=="object"){const o={};for(const k in d)o[k]=s&&k in s?merge(d[k],s[k]):d[k];if(s)for(const k in s)if(!(k in o))o[k]=s[k];return o}return s===undefined?d:s}
+let S;try{S=merge(DEFS,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){S=merge(DEFS,{})}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const V=()=>S.garage.find(g=>g.id==S.activeId)||S.garage[0];
+const gp=p=>p.split(".").reduce((o,k)=>o?.[k],S);
+function sp(o,p,v){const k=p.split(".");for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=v}
+/* ---------- effective specs (null-safe) ---------- */
+function spec(X){const v=X.variantId?VAR[X.variantId]:null,c=X.custom||{},ov=X.ov||{};
+ const tk=r=>v?(v.tanks.find(t=>t.role==r)||{}):{},cs=y=>v?(v.consumption.find(t=>t.cycle==y)||{}):{};
+ const pick=(o,s)=>nm(o)!==null?+o:nm(s);
+ return{main:pick(ov.main,v?tk("main").capacity_l:c.main),sub:pick(ov.sub,v?tk("sub").capacity_l:c.sub),hwy:pick(ov.hwy,v?cs("highway").l_per_100km:c.hwy),city:pick(ov.city,v?cs("city").l_per_100km:c.city),disp:v?v.displacement_cc:nm(c.disp),fuel:v?v.fuel_type:(c.fuel||"petrol"),v}}
+function rates(s){let hwy=s.hwy,city=s.city,assumed=false;if(hwy===null&&city===null){hwy=12;city=16;assumed=true}else{if(hwy===null){hwy=city*.73}if(city===null){city=hwy*1.36}}return{hwy,city,mix:(hwy+city)/2,assumed}}
+function fmodel(X){const s=spec(X),d=(s.disp||3000)/1000,idle=.45*d,r=rates(s),base=Math.max(r.hwy-idle,2);return{idle,roll:base*.4/100,aero:base*.6/1e6,acc:.0022*d,grade:.0044*d,max:14*d}}
+const tankCap=(X,r)=>spec(X)[r];
+/* ---------- helpers ---------- */
+function hav(a,b,c,d){const R=6371000,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const fmtT=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}m`:`${m}m ${s%60}s`};
+const tile=(l,v,u,n)=>`<div class="t"><span>${l}</span><b>${v}${u&&v!="--"?`<small>${u}</small>`:""}</b>${n?`<em>${n}</em>`:""}</div>`;
+const parseC=s=>{const m=String(s||"").match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);return m?{lat:+m[1],lon:+m[2]}:null};
+const badge=(st)=>`<span class="bd ${st}">${st}</span>`;
+let toast=null;function banner(t,c="blue",ms=7000){toast={t,c,until:Date.now()+ms};render()}
+/* ---------- tabs + offline lock ---------- */
+const TABS=[["gps","GPS Monitor"],["garage","Garage"],["plan","Trip Planner"],["borders","Borders"],["maps","Maps"],["cable","Cable Codes"],["maint","Maintenance & Health"],["acct","Account"]];
+let online=navigator.onLine;
+TABS.forEach(([k])=>{const b=document.createElement("button");b.dataset.k=k;b.role="tab";b.onclick=()=>openTab(k);$("#tabs").append(b)});
+function tabLabels(){$$("#tabs button").forEach(b=>{const k=b.dataset.k,t=TABS.find(x=>x[0]==k)[1],lk=k=="maps"&&!online;b.textContent=lk?"🔒 Maps (Offline Lock)":t;b.classList.toggle("lock",lk)})}
+function show(k){$$("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.k==k));$$("section").forEach(s=>s.classList.toggle("on",s.id=="s-"+k));S.ui.tab=k;save();if(k=="maint")maintR();if(k=="borders")bordersR();if(k=="plan")planR();if(k=="acct")histR()}
+async function isOnline(){if(!navigator.onLine)return false;const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);try{await fetch("https://www.gstatic.com/generate_204",{mode:"no-cors",cache:"no-store",signal:c.signal});return true}catch(e){return false}finally{clearTimeout(t)}}
+async function checkNet(){online=await isOnline();$("#netChip").textContent=online?"Online":"Offline";tabLabels();if(!online&&$("#s-maps").classList.contains("on")){show("gps");banner("Maps (Offline Lock): maps need internet. GPS, stops, borders, cable codes and maintenance still work offline.","amber")}return online}
+async function openTab(k){if(k!="maps"){show(k);return}banner("Checking internet connection…","blue",2500);if(!await checkNet()){banner("Maps (Offline Lock): no internet connection, so the map view is blocked. Everything else works offline.","amber");return}show("maps");mapR()}
+addEventListener("online",checkNet);addEventListener("offline",checkNet);setInterval(checkNet,20000);
+/* ---------- GPS ---------- */
+const G={on:false,watch:null,last:null,cur:null,v:0,a:0,acc:null,still:0,thr:0,brk:0,lph:0,grade:null,alt:[],gear:0,lastBeep:0,audio:null,wake:null,lastAlertTs:0};
+const aud=()=>{try{G.audio=G.audio||new(window.AudioContext||window.webkitAudioContext)()}catch(e){}};
+function beep(f=880,ms=250){if(!S.snd||!G.audio)return;try{const o=G.audio.createOscillator(),g=G.audio.createGain();o.frequency.value=f;o.connect(g);g.connect(G.audio.destination);g.gain.value=.15;o.start();o.stop(G.audio.currentTime+ms/1e3)}catch(e){}}
+const buzz=p=>{if(S.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
+function secureOK(){return window.isSecureContext||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||location.protocol=="file:"}
+function startGps(){if(!navigator.geolocation){banner("This browser has no GPS support.","amber");return}if(!secureOK()){banner("Geolocation needs HTTPS. Open this page from https:// (for example GitHub Pages), http://localhost, or a saved file.","amber",12000)}aud();
+ if(G.watch!=null)navigator.geolocation.clearWatch(G.watch);
+ G.watch=navigator.geolocation.watchPosition(onFix,e=>{const m={1:"Location permission denied. Allow location for this site in the browser or phone settings, then press Start GPS again. On iPhone: Settings → Privacy → Location Services.",2:"Position unavailable. Move to open sky and check that device location is on.",3:"GPS timed out. Keep the screen on and wait for a fix."}[e.code]||e.message;banner("GPS: "+m,"amber",12000)},{enableHighAccuracy:true,maximumAge:0,timeout:20000});G.on=true;$("#gpsBtn").textContent="Stop GPS";wakeReq()}
+function stopGps(){if(G.watch!=null)navigator.geolocation.clearWatch(G.watch);G.watch=null;G.on=false;G.last=null;G.v=0;G.a=0;try{G.wake&&G.wake.release()}catch(e){}$("#gpsBtn").textContent="Start GPS";render()}
+async function wakeReq(){try{if($("#wake").checked&&"wakeLock"in navigator&&!document.hidden&&G.on)G.wake=await navigator.wakeLock.request("screen")}catch(e){}}
+$("#gpsBtn").onclick=()=>G.on?stopGps():startGps();
+const coast=v=>{const ms=v/3.6;return(294+.6*ms*ms)/2500*3.6};
+function lph(X,v,a,gr){const f=fmodel(X);let L=f.idle;if(v>=1){L+=f.roll*v+f.aero*v*v*v+f.acc*Math.max(0,a)*v+f.grade*Math.max(0,gr||0)*v;if(a<-1.2&&v>25)L=f.idle*.3}return L}
+function onFix(p){const c=p.coords,ts=p.timestamp/1e3;G.acc=c.accuracy;
+ if(c.accuracy>80){render();return}                     // spike filter: ignore poor fixes entirely
+ G.cur={lat:c.latitude,lon:c.longitude};S.pos={lat:c.latitude,lon:c.longitude,t:Date.now()};
+ if(!G.last){G.last={lat:c.latitude,lon:c.longitude,ts};save();render();return}
+ let dt=ts-G.last.ts;if(dt<.3)return;dt=Math.min(dt,10);
+ const d=hav(G.last.lat,G.last.lon,c.latitude,c.longitude);
+ let vr=c.speed!=null&&!isNaN(c.speed)?c.speed*3.6:d/dt*3.6;
+ if(d/dt>70){G.last={lat:c.latitude,lon:c.longitude,ts};return}   // implied >250 km/h: GPS jump
+ const al=clamp(.62-c.accuracy/180,.2,.6),vp=G.v;G.v+=(vr-G.v)*al;if(G.v<2.5&&vr<2.5)G.v=0; // exponential smoothing + stationary drift filter
+ G.a+=(((G.v-vp)/dt)-G.a)*.35;
+ const X=V(),T=S.trip;let dm=0;
+ if(G.v>=2.5&&c.accuracy<=50&&d<=(G.v+30)/3.6*dt+c.accuracy*.3)dm=d;
+ if(!T.on&&G.v>=5){T.on=true;T.startedAt=new Date().toISOString()}
+ if(T.on){T.dist+=dm;if(G.v>=2.5)T.secs+=dt;T.max=Math.max(T.max,G.v)}
+ G.still=G.v<1?G.still+dt:0;
+ if(c.altitude!=null&&(c.altitudeAccuracy==null||c.altitudeAccuracy<25)){G.alt.push({d:T.dist,h:c.altitude});while(G.alt.length>2&&T.dist-G.alt[1].d>120)G.alt.shift();const o=G.alt[0];if(T.dist-o.d>60)G.grade=clamp((c.altitude-o.h)/(T.dist-o.d)*100,-12,12)}
+ const f=fmodel(X),run=G.v>=1||G.still<600;let L=run?lph(X,G.v,G.a,G.grade):0;G.lph=L;
+ const used=L*dt/3600*X.calib,tk=X.tanks[X.active];
+ tk.L+=used;tk.km+=dm/1000;if(nm(tk.level)!==null)tk.level=Math.max(0,tk.level-used);
+ if(T.on){T.fuel+=used;T.by[X.active].km+=dm/1000;T.by[X.active].L+=used}
+ G.thr+=((run?clamp((L-f.idle)/(f.max-f.idle)*100,0,100):0)-G.thr)*.4;
+ G.brk+=((G.v>3?clamp((-G.a-coast(G.v))/17.7*100,0,100):0)-G.brk)*.4;
+ G.last={lat:c.latitude,lon:c.longitude,ts};save();render()}
+function rpmEst(X){const v=G.v;if(!G.on)return null;const g=X.gear||{circ:2.44,axle:4.1,r:[2.804,1.531,1,.705]},r=(g.r||[]).filter(nm),ax=nm(g.axle)||4.1,ci=nm(g.circ)||2.44;if(!r.length)return null;if(v<1)return G.still<600?750:null;const mk=i=>v/3.6/ci*60*r[i]*ax;let i=0;for(let k=r.length-1;k>=0;k--){if(mk(k)>=1400||k==0){i=k;break}}G.gear=i;return Math.max(mk(i),750)}
+/* ---------- borders ---------- */
+const bLoc=b=>nm(b.lat)!==null&&nm(b.lon)!==null;
+const effR=b=>S.border.r+(+b.tolerance_km||0);
+function refPos(){if(S.bref=="gps"||!S.bref)return G.cur||(S.pos?{lat:S.pos.lat,lon:S.pos.lon}:null);const c=CITIES.find(x=>x.n==S.bref);return c?{lat:c.lat,lon:c.lon}:null}
+function bDist(b,p){return p&&bLoc(b)?hav(p.lat,p.lon,b.lat,b.lon)/1000:null}
+function checkBorders(){if(!G.cur||!S.border.on)return;const now=Date.now();BORD.forEach(b=>{const d=bDist(b,G.cur);if(d===null)return;const st=S.bstate[b.id]||(S.bstate[b.id]={armed:true,last:null});
+ if(d<=effR(b)&&st.armed&&now-G.lastAlertTs>30000){st.armed=false;st.last=new Date().toISOString();G.lastAlertTs=now;save();banner(`Border ahead: ${b.name} is about ${d.toFixed(1)} km away. Have your documents ready.`,"amber",15000);beep(660,300);setTimeout(()=>beep(880,300),380);buzz([300,150,300])}
+ else if(d>effR(b)*1.5&&!st.armed){st.armed=true;save()}})}
+function bordersR(){const p=refPos();$("#bRef").innerHTML=`<option value="gps">My GPS${G.cur?"":" (no fix yet)"}</option>`+CITIES.map(c=>`<option ${S.bref==c.n?"selected":""}>${c.n}</option>`).join("");$("#bRef").value=S.bref;
+ const L=BORD.map(b=>({b,d:bDist(b,p)})).sort((x,y)=>(x.d??1e9)-(y.d??1e9));
+ $("#bTab").innerHTML=L.map(({b,d})=>{const st=S.bstate[b.id];return`<tr><td><b>${esc(b.name)}</b><div class="dim sm">${esc(b.notes||"")}</div></td><td>${b.country_a} ↔ ${b.country_b}</td><td>${d===null?"--":d.toFixed(1)+" km"}</td><td>${bLoc(b)?`<span class="bd ${b.coord_status=="approx_anchor"?"owner_reports":"third_party"}">${b.coord_status==="approx_anchor"?"approx ±"+b.tolerance_km+" km":b.coord_status}</span><div class="dim sm">${b.lat}, ${b.lon}</div>`:'<span class="bd needs_source">Needs GPS survey</span>'}</td><td>${bLoc(b)?(st&&!st.armed?"Alerted":"Armed"):"--"}</td></tr>`}).join("")}
+$("#bRef").onchange=e=>{S.bref=e.target.value;save();bordersR();render()};
+$("#bRearm").onclick=()=>{S.bstate={};save();bordersR()};
+$("#bSurvey").onclick=()=>{if(!G.cur){banner("Start GPS first.","amber");return}const k="fzj100.survey";let a=[];try{a=JSON.parse(localStorage.getItem(k)||"[]")}catch(e){}a.push({lat:G.cur.lat,lon:G.cur.lon,acc:G.acc,at:new Date().toISOString()});try{localStorage.setItem(k,JSON.stringify(a))}catch(e){}$("#surveyOut").textContent=`Saved survey point ${G.cur.lat.toFixed(5)}, ${G.cur.lon.toFixed(5)} (±${Math.round(G.acc)} m). ${a.length} point(s) stored locally. Send them to the admin to update border_crossings.`}
+/* ---------- garage ---------- */
+const gen2s=g=>`${g.code} (${g.year_from}–${g.year_to||"now"})`;
+function selR(){const sel=S.ui.sel;const mk=SEED.makes,md=SEED.models.filter(m=>m.make_id==sel.make),gn=SEED.generations.filter(g=>g.model_id==sel.model),vr=SEED.variants.filter(v=>v.generation_id==sel.gen);
+ const o=(a,f,cur)=>a.map(x=>`<option value="${x.id}" ${x.id==cur?"selected":""}>${esc(f(x))}</option>`).join("");
+ $("#sMake").innerHTML=o(mk,x=>x.name,sel.make);$("#sModel").innerHTML=o(md,x=>x.name,sel.model);$("#sGen").innerHTML=o(gn,gen2s,sel.gen);
+ $("#sVar").innerHTML=o(vr,v=>`${v.market} · ${v.trim} · ${v.engine_code} · ${v.year_from}–${v.year_to}`,sel.var)+`<option value="__custom" ${sel.var=="__custom"?"selected":""}>Custom vehicle…</option>`;$("#customF").hidden=sel.var!="__custom"}
+function cascade(level,val){const s=S.ui.sel;if(level=="make"){s.make=val;s.model=(SEED.models.find(m=>m.make_id==val)||{}).id;level="model";val=s.model}if(level=="model"){s.model=val;s.gen=(SEED.generations.find(g=>g.model_id==val)||{}).id;level="gen";val=s.gen}if(level=="gen"){s.gen=val;s.var=(SEED.variants.find(v=>v.generation_id==val)||{id:"__custom"}).id}if(level=="var")s.var=val;save();selR();specR()}
+$("#sMake").onchange=e=>cascade("make",e.target.value);$("#sModel").onchange=e=>cascade("model",e.target.value);$("#sGen").onchange=e=>cascade("gen",e.target.value);$("#sVar").onchange=e=>cascade("var",e.target.value);
+function specRows(X){const s=spec(X),v=s.v,ov=X.ov||{},rows=[];const src=id=>id&&SRC[id]?`<div class="dim sm">${esc(SRC[id].citation)}${SRC[id].url?` <a href="${esc(SRC[id].url)}" target="_blank" rel="noopener">source</a>`:""}</div>`:"";
+ const tk=r=>v?(v.tanks.find(t=>t.role==r)||{}):null;
+ [["main","Main tank","main"],["sub","Sub tank","sub"]].forEach(([r,l,k])=>{const t=tk(r),o=nm(ov[k])!==null;rows.push([l,s[k]===null?"Not in catalog":s[k]+" L",o?"override":(t?t.status:"owner_supplied"),t?(t.note?`<div class="dim sm">${esc(t.note)}</div>`:"")+src(t.source_id):""])});
+ const tot=(s.main||0)+(s.sub||0);rows.push(["Total fuel capacity",tot?tot+" L":"--",(s.main===null||s.sub===null)?"needs_source":"derived","Sum of the tank rows above."]);
+ [["city","City","city"],["hwy","Highway","highway"]].forEach(([k,l,cy])=>{const c=v?(v.consumption.find(x=>x.cycle==cy)||{}):null,o=nm(ov[k])!==null;rows.push([l+" consumption",s[k]===null?"Not in catalog":s[k]+" L/100 km",o?"override":(c&&c.status?c.status:"needs_source"),c?(c.note?`<div class="dim sm">${esc(c.note)}</div>`:"")+src(c.source_id):""])});
+ if(v){rows.push(["Engine",`${v.engine_code} · ${(v.displacement_cc/1000).toFixed(1)} L · ${v.cylinders} cyl · ${v.fuel_type}`,"third_party",""]);rows.push(["Transmission / drive",`${v.transmission||"--"} · ${v.drive||"--"}`,"needs_source",""]);rows.push(["Model years",`${v.year_from}–${v.year_to}`,v.years_status,""]);const ob=v.obd||{};rows.push(["OBD / diagnostics",String(ob.protocol||"unknown").replace(/_/g," "),ob.status||"needs_source",ob.note?`<div class="dim sm">${esc(ob.note)}</div>`:""])}
+ else rows.push(["Custom vehicle",esc(X.name),"owner_supplied","Values you entered."]);return rows}
+function specR(){const s=S.ui.sel;const X=s.var=="__custom"?{variantId:null,custom:{},ov:{},name:"Custom"}:{variantId:s.var,custom:null,ov:{},name:""};$("#specCard").innerHTML=`<h3>${s.var=="__custom"?"Custom vehicle":esc(newVeh(s.var).name)}</h3><div class="tw"><table><tbody>${specRows(X).map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b> ${badge(r[2])}${r[3]||""}</td></tr>`).join("")}</tbody></table></div>`}
+$("#useVeh").onclick=()=>{const s=S.ui.sel;let X;if(s.var=="__custom"){X=newVeh(null);X.name=$("#cName").value.trim()||"Custom vehicle";X.custom={fuel:$("#cFuel").value,disp:nm($("#cDisp").value),main:nm($("#cMain").value),sub:nm($("#cSub").value),hwy:nm($("#cHwy").value),city:nm($("#cCity").value)}}else{const ex=S.garage.find(g=>g.variantId==s.var);if(ex){S.activeId=ex.id;save();renderAll();return}X=newVeh(s.var)}
+ if(S.cloud.plan=="free"&&S.garage.length>=1){$("#garNote").textContent="Free plan: 1 vehicle. Upgrade to Pro for more.";return}S.garage.push(X);S.activeId=X.id;save();renderAll();$("#garNote").textContent="Added."};
+const OVF=[["main","Main tank (L)"],["sub","Sub tank (L)"],["hwy","Highway L/100 km"],["city","City L/100 km"]];
+function ovR(){const X=V(),s=spec(X);$("#ovF").innerHTML=OVF.map(([k,l])=>`<label class="f">${l} ${nm(X.ov[k])!==null?badge("override"):""}<input type="number" step=".1" data-ov="${k}" placeholder="${s[k]===null?"not in catalog":s[k]}" value="${X.ov[k]??""}"></label>`).join("")+`<label class="f">Main level now (L)<input type="number" step=".5" data-lvl="main" value="${X.tanks.main.level??""}"></label><label class="f">Sub level now (L)<input type="number" step=".5" data-lvl="sub" value="${X.tanks.sub.level??""}"></label>`;
+ const g=X.gear||(X.gear={circ:2.44,axle:4.1,r:[2.804,1.531,1,.705]});$("#gearF").innerHTML=`<label class="f">Tire circumference (m)<input type="number" step=".01" data-gr="circ" value="${g.circ}"></label><label class="f">Axle ratio<input type="number" step=".001" data-gr="axle" value="${g.axle}"></label>`+[0,1,2,3].map(i=>`<label class="f">Gear ${i+1} ratio<input type="number" step=".001" data-gr="r.${i}" value="${g.r[i]??""}"></label>`).join("")}
+function garR(){$("#garList").innerHTML=S.garage.map(g=>`<div class="stp"><div class="x"><b>${esc(g.name)}</b>${g.id==S.activeId?' <span class="bd third_party">active</span>':""}</div><button data-use="${g.id}">Use</button><button data-del="${g.id}" class="danger">Remove</button></div>`).join("");$$("[data-use]").forEach(b=>b.onclick=()=>{S.activeId=b.dataset.use;save();renderAll()});$$("[data-del]").forEach(b=>b.onclick=()=>{if(S.garage.length<2){banner("Keep at least one vehicle.","amber");return}if(confirm("Remove this vehicle and its logs?")){S.garage=S.garage.filter(g=>g.id!=b.dataset.del);if(S.activeId==b.dataset.del)S.activeId=S.garage[0].id;save();renderAll()}})}
+document.addEventListener("input",e=>{const t=e.target,X=V();
+ if(t.dataset.ov){const k=t.dataset.ov;if(k=="odo")X.odo=nm(t.value)??0;else{const v=nm(t.value);if(v===null)delete X.ov[k];else X.ov[k]=v}save();render()}
+ else if(t.dataset.lvl){X.tanks[t.dataset.lvl].level=nm(t.value);save();render()}
+ else if(t.dataset.gr){const k=t.dataset.gr,g=X.gear;if(k.startsWith("r."))g.r[+k.slice(2)]=nm(t.value);else g[k]=nm(t.value);save()}
+ else if(t.dataset.s){const k=t.dataset.s;sp(S,k,t.type=="checkbox"?t.checked:t.type=="number"?(nm(t.value)??0):t.value);save();render()}
+ else if(t.dataset.pl){const k=t.dataset.pl;sp(S.plan,k,t.type=="number"?(nm(t.value)??0):t.value);S.plan.road=null;save();planR()}
+ else if(t.dataset.m){const[i,k]=t.dataset.m.split(".");X.maint[+i][k]=t.value;save()}});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.s&&t.type=="checkbox"){sp(S,t.dataset.s,t.checked);save();render()}});
+$("#vehSel").onchange=e=>{S.activeId=e.target.value;save();renderAll()};
+/* ---------- limits, tanks, trip ---------- */
+function presets(){const P=[["Dubai",120],["Abu Dhabi",160],["KSA",120]];$("#presets").innerHTML=P.map(([n,v])=>`<button data-v="${v}" data-n="${n}" class="${S.limit.name==n&&S.limit.v==v?"on":""}">${n} ${v}</button>`).join("");$$("#presets button").forEach(b=>b.onclick=()=>{S.limit={v:+b.dataset.v,name:b.dataset.n};save();presets();$("#limIn").value=S.limit.v;render()});$("#limIn").value=S.limit.v}
+[["lm5",-5],["lm1",-1],["lp1",1],["lp5",5]].forEach(([i,d])=>$("#"+i).onclick=()=>{S.limit.v=clamp(S.limit.v+d,5,300);S.limit.name="Custom";save();presets();render()});
+$("#limIn").oninput=e=>{const v=nm(e.target.value);if(v!==null){S.limit={v:clamp(v,5,300),name:"Custom"};save();presets();$("#limIn").value=e.target.value;render()}};
+$("#tkMain").onclick=()=>{V().active="main";save();render()};$("#tkSub").onclick=()=>{V().active="sub";save();render()};
+$("#refillBoth").onclick=()=>{const X=V(),s=spec(X);["main","sub"].forEach(r=>{if(s[r]!==null){X.tanks[r].level=s[r];X.tanks[r].km=0;X.tanks[r].L=0}});if(s.main===null&&s.sub===null)banner("No tank capacities known for this vehicle. Enter them in Garage → overrides.","amber");save();ovR();render()};
+function refuel(r,full){const X=V(),t=X.tanks[r],s=spec(X),L=nm($("#rf-"+r).value);if(!L||L<=0){banner("Enter the litres added first.","amber");return}
+ if(full&&t.L>=3){const q=clamp(L/t.L,.5,2);X.calib=+(X.calib*.5+X.calib*q*.5).toFixed(3)}
+ const cap=s[r];t.level=full&&cap!==null?cap:(nm(t.level)??0)+L;if(cap!==null)t.level=Math.min(cap,t.level);if(full){t.km=0;t.L=0}save();$("#rf-"+r).value="";ovR();render();banner(full?"Full refuel logged. The fuel model recalibrated from your litres.":"Refuel added.","green")}
+$("#tripBtn").onclick=()=>{const T=S.trip;if(!T.on){T.on=true;T.startedAt=new Date().toISOString()}else endTrip()};
+function endTrip(){const T=S.trip,X=V();if(T.dist<50&&T.secs<30){discard();return}S.history.unshift({id:"t"+Date.now().toString(36),vehicleId:X.id,vehicleName:X.name,started_at:T.startedAt,ended_at:new Date().toISOString(),distance_km:+(T.dist/1000).toFixed(2),moving_s:Math.round(T.secs),max_kmh:+T.max.toFixed(1),fuel_l_est:+T.fuel.toFixed(2),avg_l100:T.dist>=1000?+(T.fuel/(T.dist/1000)*100).toFixed(2):null,by_tank:T.by,synced:false});if(S.cloud.plan=="free")S.history=S.history.slice(0,5);S.trip=JSON.parse(JSON.stringify(DEFS.trip));save();render();banner("Trip saved to history.","green")}
+function discard(){if(S.trip.on||S.trip.dist>0){if(!confirm("Discard the active trip counters?"))return}S.trip=JSON.parse(JSON.stringify(DEFS.trip));G.alt=[];save();render()}
+$("#tripDiscard").onclick=discard;
+function histR(){$("#hist").innerHTML=S.history.length?`<div class="tw"><table><thead><tr><th>Date</th><th>Vehicle</th><th>km</th><th>Time</th><th>Est. L</th><th>L/100</th></tr></thead><tbody>${S.history.map(h=>`<tr><td>${new Date(h.started_at).toLocaleString()}</td><td>${esc(h.vehicleName)}</td><td>${h.distance_km}</td><td>${fmtT(h.moving_s)}</td><td>${h.fuel_l_est}</td><td>${h.avg_l100??"--"}</td></tr>`).join("")}</tbody></table></div>`:'<p class="dim">No saved trips yet.</p>'}
+/* ---------- main render ---------- */
+function tanksR(){const X=V(),s=spec(X);$("#tanks").innerHTML=["main","sub"].map(r=>{const t=X.tanks[r],cap=s[r],avg=t.km>=5?t.L/t.km*100:null,pct=cap&&nm(t.level)!==null?clamp(t.level/cap*100,0,100):0;return`<div class="tank ${X.active==r?"act":""}"><b>${r=="main"?"Main":"Sub"} tank ${X.active==r?"· active":""}</b><div class="num" style="font-size:30px">${nm(t.level)===null?"--":f1(t.level)}<small class="dim"> L left${cap!==null?" of "+cap:""}</small></div><div class="bar"><i style="width:${pct}%"></i></div><div class="dim sm">Economy: ${avg?avg.toFixed(1)+" L/100 km · "+(100/avg).toFixed(1)+" km/L":"-- (needs 5 km)"}${cap===null?" · capacity not set":""}</div><div class="row"><input type="number" step=".1" id="rf-${r}" placeholder="Litres added" style="width:120px"><button data-rf="${r}">Add</button><button data-full="${r}">Full</button></div></div>`}).join("");$$("[data-rf]").forEach(b=>b.onclick=()=>refuel(b.dataset.rf,false));$$("[data-full]").forEach(b=>b.onclick=()=>refuel(b.dataset.full,true))}
+let lastTank="";
+function render(){const X=V(),s=spec(X),T=S.trip,r=rates(s);
+ $("#subT").textContent=X.name;$("#bigSpd").textContent=G.on&&G.last?Math.round(G.v):"--";
+ const a=G.acc,q=a==null?["","GPS --"]:a<10?["g",`GPS ±${Math.round(a)} m`]:a<25?["a",`GPS ±${Math.round(a)} m`]:["r",`GPS ±${Math.round(a)} m weak`];
+ $("#accDot").className="dot "+q[0];$("#accTxt").textContent=q[1];$("#gDot").className="dot "+(G.on?q[0]||"a":"");$("#gTxt").textContent=G.on?q[1]:"GPS off";
+ const sp=G.on&&G.v>S.limit.v;if(sp&&Date.now()-G.lastBeep>4000){G.lastBeep=Date.now();beep(1000,350);buzz([200,100,200])}
+ $("#limTxt").textContent=S.limit.v;$("#limDot").className="dot "+(sp?"r":G.on?"g":"");
+ if(G.on)checkBorders();
+ const p=refPos(),nb=BORD.map(b=>({b,d:bDist(b,p)})).filter(x=>x.d!==null).sort((x,y)=>x.d-y.d)[0];$("#borPill").textContent=nb?`${nb.b.name.split(" / ")[0]} ${nb.d.toFixed(0)} km`:"Border --";$("#borDot").className="dot "+(nb&&nb.d<=effR(nb.b)?"r":nb&&nb.d<=effR(nb.b)*3?"a":nb?"g":"");
+ $("#tkPill").textContent=`${X.active=="main"?"Main":"Sub"} tank`;
+ const act=X.tanks[X.active];$("#tkMain").className=X.active=="main"?"pri":"";$("#tkSub").className=X.active=="sub"?"pri":"";
+ const al=[];if(sp)al.push(["red",`SPEED ${Math.round(G.v)} km/h is over your ${S.limit.v} km/h limit`]);if(!G.on)al.push(["blue","Press Start GPS for live speed, trip and fuel tracking."]);else if(a!=null&&a>=25)al.push(["amber","Weak GPS signal: readings are less reliable."]);
+ if(r.assumed)al.push(["amber","No consumption figures for this vehicle: using assumed 12 / 16 L/100 km. Enter yours in Garage → overrides."]);if(toast&&Date.now()<toast.until)al.push([toast.c,toast.t]);
+ const h=al.map(x=>`<div class="bn ${x[0]}">${x[1]}</div>`).join("");if($("#alerts")._h!==h){$("#alerts")._h=h;$("#alerts").innerHTML=h}
+ $("#glowP").setAttribute("opacity",sp?(Date.now()%800<400?.9:.3):0);$("#tail").setAttribute("fill",G.on&&(G.a<-1.5||G.brk>5)?"#ff2a2a":G.on?"#a01317":"#7a1114");$("#head").setAttribute("opacity",G.on?.95:.5);
+ $("#tripBtn").textContent=T.on?"End trip & save":"Start trip";$("#tripNote").textContent=T.on?"Trip active (auto-starts when you move; saved continuously)":"No active trip";
+ const tc=T.dist>=1000&&T.fuel>0?T.fuel/(T.dist/1000)*100:null,avgv=T.secs>5?T.dist/1000/(T.secs/3600):null;
+ $("#tripT").innerHTML=tile("Distance",(T.dist/1000).toFixed(2),"km")+tile("Drive time",fmtT(T.secs),"")+tile("Avg moving speed",avgv?avgv.toFixed(0):"--","km/h")+tile("Top speed",T.max?T.max.toFixed(0):"--","km/h")+tile("Fuel used",T.fuel.toFixed(2),"L","Est.");
+ const inst=G.on&&G.v>5&&G.lph?G.lph/G.v*100:null,ta=act.km>=5?act.L/act.km*100:null,rate=ta||tc||r.hwy;
+ const lv=k=>nm(X.tanks[k].level),e1=lv(X.active)!==null?lv(X.active)/rate*100:null,tot=(lv("main")||0)+(lv("sub")||0),e2=lv("main")!==null||lv("sub")!==null?tot/rate*100:null;
+ $("#fuelT").innerHTML=tile("Now",inst?inst.toFixed(1):G.on&&G.lph?G.lph.toFixed(1):"--",inst?"L/100 km":"L/h","Est.")+tile("Now",inst?(100/inst).toFixed(1):"--","km/L","Est.")+tile("Trip avg",tc?tc.toFixed(1):"--","L/100 km",tc?(100/tc).toFixed(1)+" km/L":"needs 1 km")+tile("DTE (active tank)",e1===null?"--":Math.round(e1),"km",ta?"tank avg":tc?"trip avg":"baseline")+tile("DTE (both)",e2===null?"--":Math.round(e2),"km","Est.")+tile("Main left",lv("main")===null?"--":f1(lv("main")),"L","")+tile("Sub left",lv("sub")===null?"--":f1(lv("sub")),"L","");
+ const rp=rpmEst(X),f=fmodel(X);
+ $("#estT").innerHTML=tile("RPM",rp?Math.round(rp/10)*10:"--","","Est. · gear ~"+(G.gear+1))+tile("Throttle",G.on?Math.round(G.thr):"--","%","Est.")+tile("Braking",G.on?Math.round(G.brk):"--","%","Est.")+tile("Accel / decel",G.on?G.a.toFixed(1):"--","km/h/s","GPS Δspeed")+tile("Grade",G.grade==null?"--":G.grade.toFixed(1),"%","Est.");
+ const k=X.id+X.active+JSON.stringify(X.tanks)+JSON.stringify(X.ov);if(k!==lastTank){lastTank=k;tanksR()}}
+function renderAll(){$("#vehSel").innerHTML=S.garage.map(g=>`<option value="${g.id}" ${g.id==S.activeId?"selected":""}>${esc(g.name)}</option>`).join("");selR();specR();ovR();garR();presets();lastTank="";render();fcSetup();healthR();maintR()}
+/* ---------- trip planner ---------- */
+const cityOf=n=>CITIES.find(c=>c.n==n);
+function ptOf(e,which){if(e.v=="gps")return G.cur?{label:"My GPS",lat:G.cur.lat,lon:G.cur.lon}:(S.pos?{label:"Last GPS fix",lat:S.pos.lat,lon:S.pos.lon}:null);if(e.v=="custom")return nm(e.lat)!==null&&nm(e.lon)!==null?{label:e.label||"Custom",lat:+e.lat,lon:+e.lon}:null;const c=cityOf(e.v);return c?{label:c.n,lat:c.lat,lon:c.lon}:null}
+function planPts(){const P=S.plan,pts=[ptOf(P.start),...P.stops.map(s=>nm(s.lat)!==null&&nm(s.lon)!==null?s:null),ptOf(P.dest)];return pts}
+function planR(){const P=S.plan,opt=(sel)=>`<option value="gps">My GPS</option>`+CITIES.map(c=>`<option ${sel==c.n?"selected":""}>${c.n}</option>`).join("")+`<option value="custom">Custom…</option>`;
+ $("#pS").innerHTML=opt(P.start.v);$("#pS").value=P.start.v;$("#pD").innerHTML=opt(P.dest.v).replace('<option value="gps">My GPS</option>',"");$("#pD").value=P.dest.v;$("#pSC").hidden=P.start.v!="custom";$("#pDC").hidden=P.dest.v!="custom";
+ $("#stAdd").innerHTML=CITIES.map(c=>`<option value="c:${c.n}">${c.n} (city)</option>`).join("")+BORD.filter(bLoc).map(b=>`<option value="b:${b.id}">${esc(b.name)} (border)</option>`).join("");
+ $("#stopList").innerHTML=P.stops.map((s,i)=>`<div class="stp"><b>${i+1}.</b><div class="x"><b>${esc(s.label)}</b><div class="dim sm">${nm(s.lat)!==null?s.lat+", "+s.lon:"no coordinates"}</div></div><button data-u="${i}" aria-label="Move up">↑</button><button data-d="${i}" aria-label="Move down">↓</button><button data-x="${i}" aria-label="Remove">✕</button></div>`).join("")||'<p class="dim sm">No intermediate stops.</p>';
+ $$("#stopList [data-u]").forEach(b=>b.onclick=()=>mv(+b.dataset.u,-1));$$("#stopList [data-d]").forEach(b=>b.onclick=()=>mv(+b.dataset.d,1));$$("#stopList [data-x]").forEach(b=>b.onclick=()=>{P.stops.splice(+b.dataset.x,1);P.road=null;save();planR()});
+ $$("[data-pl]").forEach(e=>{if(document.activeElement!==e)e.value=gp("plan."+e.dataset.pl)??""});
+ const pts=planPts(),ok=pts.every(Boolean),X=V(),s=spec(X),r=rates(s),rate=P.mode=="city"?r.city:P.mode=="mix"?r.mix:r.hwy;let legs=[],durs=[],src="Straight-line estimate × detour factor (offline)";
+ if(ok){legs=pts.slice(1).map((q,i)=>hav(pts[i].lat,pts[i].lon,q.lat,q.lon)/1000*P.detour);durs=legs.map(l=>l/Math.max(P.speed,20)*3600);if(P.road&&P.road.key==pts.map(q=>q.lat.toFixed(3)+q.lon.toFixed(3)).join("|")){legs=P.road.legs.map(m=>m/1000);durs=P.road.dur;src="Road distance from OSRM (online)"}}
+ const dist=legs.reduce((a,b)=>a+b,0),dur=durs.reduce((a,b)=>a+b,0),need=dist*rate/100,lvm=nm(X.tanks.main.level),lvs=nm(X.tanks.sub.level),have=(lvm||0)+(lvs||0),unknown=lvm===null&&lvs===null;
+ const reserve=nm(P.reserve)??0,margin=have-need-reserve;let verdict="";
+ if(!ok)verdict='<div class="bn amber">Set a start with coordinates, a destination and valid stops to calculate.</div>';
+ else if(unknown)verdict=`<div class="bn blue">Set your current Main/Sub fuel levels (Garage → overrides, or the GPS tab) to get a refuel verdict. Fuel needed: about ${need.toFixed(0)} L.</div>`;
+ else if(margin>=0)verdict=`<div class="bn green">You can complete this trip on current fuel: ${have.toFixed(0)} L on board, about ${need.toFixed(0)} L needed, ${margin.toFixed(0)} L spare after your ${reserve} L reserve.</div>`;
+ else{const rng=Math.max(0,(have-reserve)/rate*100);let c=0,where="the destination";for(let i=0;i<legs.length;i++){c+=legs[i];if(c>=rng){where=pts[i+1].label;break}}verdict=`<div class="bn amber">Refuel needed. Current fuel (${have.toFixed(0)} L) covers about ${rng.toFixed(0)} km, so refuel before ${esc(where)}. You need about ${Math.abs(margin).toFixed(0)} L more, plus your reserve.</div>`}
+ $("#planRes").innerHTML=ok?`<div class="tiles">${tile("Road distance",dist.toFixed(0),"km","Est.")+tile("Next leg",legs[0]!==undefined?legs[0].toFixed(0):"--","km",esc(pts[0].label)+" → "+esc(pts[1].label))+tile("Driving time",fmtT(dur),"","Est.")+tile("Fuel needed",need.toFixed(0),"L",`${rate.toFixed(1)} L/100 km${r.assumed?" (assumed)":""}`)+tile("On board",unknown?"--":have.toFixed(0),"L","")}</div>${verdict}<div class="dim sm">${src}. Legs: ${legs.map((l,i)=>`${esc(pts[i].label)} → ${esc(pts[i+1].label)} ${l.toFixed(0)} km`).join(" · ")}</div>`:verdict;
+ $("#gLink").href=gLink(pts)}
+function gLink(pts){const q=p=>p?`${p.lat},${p.lon}`:"";const v=pts.filter(Boolean);if(v.length<2)return"https://www.google.com/maps";let u="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+encodeURIComponent(q(pts[0]||v[0]))+"&destination="+encodeURIComponent(q(pts[pts.length-1]||v[v.length-1]));const w=pts.slice(1,-1).filter(Boolean).map(q);if(w.length)u+="&waypoints="+encodeURIComponent(w.join("|"));return u}
+function mv(i,d){const a=S.plan.stops,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];S.plan.road=null;save();planR()}
+$("#pS").onchange=e=>{S.plan.start.v=e.target.value;S.plan.road=null;save();planR()};$("#pD").onchange=e=>{S.plan.dest.v=e.target.value;S.plan.road=null;save();planR()};
+$("#pSll").onchange=e=>{const c=parseC(e.target.value);S.plan.start.lat=c?c.lat:null;S.plan.start.lon=c?c.lon:null;S.plan.road=null;save();planR()};$("#pDll").onchange=e=>{const c=parseC(e.target.value);S.plan.dest.lat=c?c.lat:null;S.plan.dest.lon=c?c.lon:null;S.plan.road=null;save();planR()};
+$("#stAddB").onclick=()=>{const v=$("#stAdd").value;if(v.startsWith("c:")){const c=cityOf(v.slice(2));S.plan.stops.push({label:c.n,lat:c.lat,lon:c.lon})}else{const b=BORD.find(x=>x.id==v.slice(2));if(b&&bLoc(b))S.plan.stops.push({label:b.name,lat:b.lat,lon:b.lon})}S.plan.road=null;save();planR()};
+$("#cstB").onclick=()=>{const c=parseC($("#cstC").value),l=$("#cstL").value.trim()||"Custom stop";if(!c){banner("Enter coordinates as lat, lon.","amber");return}S.plan.stops.push({label:l,lat:c.lat,lon:c.lon});$("#cstL").value=$("#cstC").value="";S.plan.road=null;save();planR()};
+$("#roadB").onclick=async()=>{const pts=planPts();if(!pts.every(Boolean)){banner("Complete the route first.","amber");return}if(!await checkNet()){$("#roadNote").textContent="Offline: using the straight-line estimate.";return}
+ try{const url="https://router.project-osrm.org/route/v1/driving/"+pts.map(p=>p.lon+","+p.lat).join(";")+"?overview=full&geometries=geojson";const r=await fetch(url),j=await r.json();if(j.code!="Ok")throw Error(j.message||j.code);const rt=j.routes[0];S.plan.road={key:pts.map(q=>q.lat.toFixed(3)+q.lon.toFixed(3)).join("|"),legs:rt.legs.map(l=>l.distance),dur:rt.legs.map(l=>l.duration),geom:rt.geometry.coordinates.filter((_,i,a)=>i%Math.ceil(a.length/600)==0).map(c=>[c[1],c[0]])};save();$("#roadNote").textContent="Road distance loaded (OSRM public demo server: not for heavy or commercial use).";planR()}catch(e){$("#roadNote").textContent="Routing failed ("+e.message+"). Using the estimate."}};
+/* ---------- maps ---------- */
+let lmap=null;
+function loadLeaflet(){return new Promise((res,rej)=>{if(window.L)return res();const l=document.createElement("link");l.rel="stylesheet";l.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css";document.head.append(l);const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js";s.onload=res;s.onerror=()=>rej(Error("map library failed to load"));document.head.append(s)})}
+async function mapR(){try{await loadLeaflet()}catch(e){$("#mapMsg").textContent=e.message;return}
+ const pts=planPts().filter(Boolean);if(lmap){lmap.remove();lmap=null}lmap=L.map("map");L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap contributors"}).addTo(lmap);
+ const ll=[];pts.forEach((p,i)=>{L.marker([p.lat,p.lon]).addTo(lmap).bindPopup(`${i==0?"Start":i==pts.length-1?"Destination":"Stop "+i}: ${esc(p.label)}`);ll.push([p.lat,p.lon])});
+ const rd=S.plan.road&&S.plan.road.geom;L.polyline(rd||ll,{color:"#5aa9ff",weight:4,dashArray:rd?null:"8 8"}).addTo(lmap);
+ BORD.filter(bLoc).forEach(b=>L.circleMarker([b.lat,b.lon],{radius:7,color:"#ffb020"}).addTo(lmap).bindPopup(esc(b.name)+" ("+b.coord_status+")"));
+ if(G.cur)L.circleMarker([G.cur.lat,G.cur.lon],{radius:8,color:"#4fc9a0",fillOpacity:.9}).addTo(lmap).bindPopup("You are here");
+ const b=ll.length?L.latLngBounds(ll):null;if(b)lmap.fitBounds(b.pad(.2));else lmap.setView([24.5,54.4],6);$("#mapMsg").textContent=rd?"Route drawn from road routing.":"Dashed line = straight-line legs. Press “Refine with road routing” in Trip Planner for the road geometry."}
+/* ---------- cable: flash codes + Web Serial Mode 03 ---------- */
+function fcTable(){const X=V(),v=X.variantId?VAR[X.variantId]:null,key=(v&&v.obd&&v.obd.flash_code_table)||"rm321e-1fz-fe",t=FLASH[key];return{key,t}}
+function fcSetup(){const{t}=fcTable();$("#fcTitle").textContent=t.title+(V().variantId&&VAR[V().variantId]&&VAR[V().variantId].obd.flash_code_table?"":" (default table, not specific to this vehicle)");fcRows()}
+function fcRows(){const{t}=fcTable(),q=$("#fcQ").value.toLowerCase();$("#fcTab").innerHTML=Object.entries(t.codes).filter(([c,m])=>!q||(c+m.join(" ")).toLowerCase().includes(q)).map(([c,m])=>`<tr><td><b>${c}</b></td><td>${esc(m[0])}</td><td class="dim">${esc(m[1])}</td></tr>`).join("")}
+$("#fcQ").oninput=fcRows;
+let fc={d:[0,0],i:0,t:0};
+function fcR(){const c=fc.d[0]*10+fc.d[1],m=fcTable().t.codes[c];$("#fcCur").textContent=`${fc.d[0]} · ${fc.d[1]}`;$("#fcHint").textContent=fc.d[0]&&fc.d[1]?(m?`Code ${c}: ${m[0]}`:`Code ${c}: not in the table`):"Digit "+(fc.i+1)+" of 2"}
+$("#tap").onclick=()=>{const n=Date.now();if(fc.t&&n-fc.t>S.fc.gap&&fc.d[fc.i]>0&&fc.i==0)fc.i=1;else if(fc.t&&n-fc.t>S.fc.gap*2.2&&fc.i==1)fc={d:[0,0],i:0,t:0};fc.t=n;fc.d[fc.i]++;buzz(30);fcR()};
+$("#fcNext").onclick=()=>{fc.i=1;fcR()};$("#fcClr").onclick=()=>{fc={d:[0,0],i:0,t:0};fcR()};
+const SER={q:Promise.resolve(),buf:"",late:0,open:false,can:true},sleep=ms=>new Promise(r=>setTimeout(r,ms)),ENC=new TextEncoder(),DEC=new TextDecoder();
+function cl(t,c){const l=$("#cLog");l.innerHTML+=`<span class="${c||""}">${esc(t)}</span>
+`;l.scrollTop=1e5}
+function sOn(t){SER.buf+=t;const i=SER.buf.lastIndexOf(">");if(i>=0&&SER.res){const m=SER.buf.slice(0,i),f=SER.res;SER.res=null;SER.buf="";f(m)}}
+const sRaw=(c,ms)=>new Promise(res=>{const t=setTimeout(()=>{SER.res=null;SER.late=900;res("TIMEOUT")},ms);SER.res=r=>{clearTimeout(t);res(r)};SER.w.write(ENC.encode(c+"")).catch(()=>{})});
+const sSend=(c,ms=3000)=>SER.q=SER.q.then(async()=>{await sleep(SER.late||80);SER.late=0;SER.buf="";return sRaw(c,ms)});
+const cleanR=(r,c)=>String(r).split(/[
+]+/).map(s=>s.trim()).filter(s=>s&&!/^SEARCHING/i.test(s)&&s.toUpperCase()!=String(c).toUpperCase()).join("
+");
+async function S1(c,ms){cl("> "+c,"tx");const r=await sSend(c,ms),t=cleanR(r,c);cl(r=="TIMEOUT"?"TIMEOUT (no > prompt)":t||"(empty)",r=="TIMEOUT"||/ERROR|UNABLE|NO DATA|\?/.test(t)?"er":"rx");return r=="TIMEOUT"?"":t}
+async function closeS(){try{SER.rd&&await SER.rd.cancel()}catch(e){}try{SER.rd&&SER.rd.releaseLock()}catch(e){}try{SER.w&&SER.w.releaseLock()}catch(e){}try{SER.p&&await SER.p.close()}catch(e){}SER.open=false}
+$("#cCon").onclick=async()=>{try{if(!navigator.serial)throw Error("Web Serial is not available. Use Chrome or Edge on a computer, from a saved file or https, outside any preview frame.");$("#cLog").innerHTML="";SER.p=await navigator.serial.requestPort();
+ for(const b of[38400,9600,115200]){cl(`Trying ${b} baud…`,"ds");await SER.p.open({baudRate:b,bufferSize:4096});SER.w=SER.p.writable.getWriter();const rd=SER.rd=SER.p.readable.getReader();SER.buf="";(async()=>{try{for(;;){const{value,done}=await rd.read();if(done)break;sOn(DEC.decode(value))}}catch(e){}})();let ok=false;for(let n=0;n<2&&!ok;n++){ok=/ELM|STN|OBDLINK/i.test(await S1("ATZ",2500))}if(ok){SER.open=true;break}await closeS()}
+ if(!SER.open){cl("No ELM327 answered at any baud rate.","er");return}for(const c of["ATE0","ATL0","ATS0","ATH0"])await S1(c);await S1("ATSP"+$("#cProto").value);cl("Ready. Press Read (03).","rx")}catch(e){cl("Error: "+e.message,"er")}};
+$("#cDis").onclick=async()=>{await closeS();cl("Disconnected.","ds")};
+$("#cRd").onclick=async()=>{if(!SER.open)return cl("Connect first.","er");const r=await S1("03",6000),h=r.split(/[
+]+/).map(l=>l.replace(/^[0-9]:/,"").replace(/\s/g,"").toUpperCase()).filter(l=>/^[0-9A-F]+$/.test(l)).join(""),i=h.search(/43/);let b=i<0?[]:(h.slice(i+2).match(/../g)||[]).map(x=>parseInt(x,16));b=b.slice(1);const o=[];for(let k=0;k+1<b.length&&o.length<16;k+=2)if(b[k]||b[k+1])o.push("PCBU"[b[k]>>6]+((b[k]>>4)&3)+(b[k]&15).toString(16).toUpperCase()+b[k+1].toString(16).padStart(2,"0").toUpperCase());
+ $("#cCodes").innerHTML=o.length?`<div class="bn amber">Stored codes: <b>${o.join(", ")}</b></div>`:`<div class="bn green">${/NO DATA|UNABLE/.test(r)||!r?"No answer: this car may not use CAN. Use the flash-code method.":"No codes reported."}</div>`};
+/* ---------- maintenance & health ---------- */
+const MS=[["check","Check"],["watch","Watch"],["passed","Passed"],["done","Done"]];
+function maintR(){const X=V();$("#mTab").innerHTML=X.maint.map((m,i)=>`<tr><td><b>${esc(m.t)}</b><div class="dim sm">${esc(m.c)}</div></td><td><select data-m="${i}.s">${MS.map(([k,l])=>`<option value="${k}" ${m.s==k?"selected":""}>${l}</option>`).join("")}</select></td><td><input data-m="${i}.d" value="${esc(m.d)}" placeholder="2026-07"></td><td><input data-m="${i}.n" value="${esc(m.n)}" placeholder="Notes"></td><td><button data-mx="${i}" aria-label="Delete">✕</button></td></tr>`).join("")||'<tr><td colspan="5" class="dim">No jobs yet. Add one or load the vehicle template.</td></tr>';$$("[data-mx]").forEach(b=>b.onclick=()=>{X.maint.splice(+b.dataset.mx,1);save();maintR()});const odo=$('[data-ov="odo"]');if(odo&&document.activeElement!==odo)odo.value=X.odo||""}
+$("#mAdd").onclick=()=>{const t=$("#mNew").value.trim();if(t){V().maint.push({t,c:"Custom",s:"check",d:"",n:""});$("#mNew").value="";save();maintR()}};
+$("#mTpl").onclick=()=>{const X=V(),v=X.variantId?VAR[X.variantId]:null;if(!v||!v.maintenance_template){banner("This vehicle has no catalog template.","amber");return}let n=0;v.maintenance_template.forEach(([t,c,d])=>{if(!X.maint.some(m=>m.t==t)){X.maint.push({t,c,s:"check",d:d||"",n:""});n++}});save();maintR();banner(n+" template job(s) added.","green")};
+const HC=["","ok","watch","fix"],HL={"":"Not checked",ok:"OK",watch:"Watch",fix:"Needs fix"};
+function healthR(){const X=V();$("#hGrid").innerHTML=HEALTH0.map(([k,t])=>`<button class="${X.health[k]||""}" data-h="${k}"><b>${t}</b><div class="dim sm">${HL[X.health[k]||""]}</div></button>`).join("");$$("[data-h]").forEach(b=>b.onclick=()=>{const k=b.dataset.h;X.health[k]=HC[(HC.indexOf(X.health[k]||"")+1)%4];save();healthR()});
+ const v=HEALTH0.map(([k])=>X.health[k]).filter(Boolean),sc=v.length?Math.round(v.reduce((a,x)=>a+(x=="ok"?100:x=="watch"?55:10),0)/v.length):null;$("#hScore").textContent=sc===null?"--":sc+"%";$("#hSum").textContent=`${v.length} of ${HEALTH0.length} checked · ${v.filter(x=>x=="fix").length} to fix · ${v.filter(x=>x=="watch").length} to watch`}
+/* ---------- wheels + road animation ---------- */
+$$(".sp").forEach(g=>{g.innerHTML=[0,1,2,3,4,5].map(i=>`<polygon transform="rotate(${i*60})" points="-4,-10 4,-10 7,-40 -7,-40" fill="url(#rim)"/>`).join("")});
+let ang=0,off=0,lt=performance.now();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-lt)/1e3,.1);lt=now;const v=G.on?G.v/3.6:0;ang+=v/.39*dt*57.3;off=(off+v*dt*22)%160;$$(".sp").forEach(g=>g.setAttribute("transform",`rotate(${(ang%360).toFixed(1)})`));let d="";for(let i=-1;i<7;i++){const x=900-(i*160+off);d+=`M${x},372 h70 v5 h-70z`}$("#dash").setAttribute("d",d)}
+/* ---------- persistence triggers ---------- */
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save();else{if(G.on&&G.watch==null)startGps();wakeReq()}});
+addEventListener("pagehide",save);addEventListener("beforeunload",save);setInterval(save,5000);
+
+/* =====================================================================
+   SUPABASE INTEGRATION LAYER  (everything below is optional)
+   Local mode works without it. To enable: Account tab → paste your
+   Supabase URL + anon key → Sign in. Table/column names match schema.sql.
+   NOTE: these hooks have not been run against a live project yet.
+   ===================================================================== */
+let sb=null;
+async function cloudClient(){if(sb)return sb;if(!S.cloud.url||!S.cloud.key)throw Error("Enter the Supabase URL and anon key first.");
+ if(!window.supabase){await new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";s.onload=res;s.onerror=()=>rej(Error("supabase-js failed to load"));document.head.append(s)})}
+ sb=window.supabase.createClient(S.cloud.url,S.cloud.key);return sb}
+const cmsg=t=>{$("#aMsg").textContent=t};
+async function cloudUser(){const c=await cloudClient(),{data}=await c.auth.getUser();return data&&data.user}
+/** checkProTier: reads `subscriptions` (written only by Stripe/RevenueCat webhooks) and sets the UI plan. */
+async function checkProTier(){const c=await cloudClient(),u=await cloudUser();if(!u){S.cloud.plan="local";save();updPlan();return"local"}
+ const{data,error}=await c.from("subscriptions").select("tier,status,current_period_end").eq("user_id",u.id);if(error)throw error;
+ const pro=(data||[]).some(s=>s.tier=="pro"&&["active","trialing"].includes(s.status)&&(!s.current_period_end||new Date(s.current_period_end)>new Date()));
+ S.cloud.plan=pro?"pro":"free";save();updPlan();return S.cloud.plan}
+function updPlan(){$("#planChip").textContent=S.cloud.plan=="pro"?"Pro":S.cloud.plan=="free"?"Free plan":"Local mode"}
+/** syncStateToCloud: pushes garage, tanks, maintenance, health, border alert state and finished trips. */
+async function syncStateToCloud(){const c=await cloudClient(),u=await cloudUser();if(!u)throw Error("Sign in first.");
+ for(const g of S.garage){const s=spec(g);const row={user_id:u.id,variant_id:g.variantId,nickname:g.name,odometer_km:Math.round(g.odo||0),tire_circumference_m:g.gear?g.gear.circ:null,gear_ratios:g.gear?g.gear.r.filter(x=>x!==null):null,axle_ratio:g.gear?g.gear.axle:null,learned_calibration:g.calib};if(g.cloudId)row.id=g.cloudId;
+  const{data,error}=await c.from("garage_vehicles").upsert(row).select("id").single();if(error)throw error;g.cloudId=data.id;
+  const tanks=["main","sub"].filter(r=>s[r]!==null).map(r=>({garage_vehicle_id:g.cloudId,role:r,capacity_l:s[r],capacity_overridden:nm(g.ov[r])!==null,level_l:nm(g.tanks[r].level),km_since_refuel:g.tanks[r].km,l_since_refuel:g.tanks[r].L}));
+  if(tanks.length){const r=await c.from("garage_tanks").upsert(tanks);if(r.error)throw r.error}
+  await c.from("maintenance_logs").delete().eq("garage_vehicle_id",g.cloudId);
+  if(g.maint.length){const r=await c.from("maintenance_logs").insert(g.maint.map(m=>({garage_vehicle_id:g.cloudId,title:m.t,category:m.c,status:m.s,notes:m.n,done_on:/^\d{4}-\d{2}-\d{2}$/.test(m.d)?m.d:null,odometer_km:Math.round(g.odo||0)})));if(r.error)throw r.error}
+  const hc=Object.entries(g.health).filter(([,v])=>v).map(([item,state])=>({garage_vehicle_id:g.cloudId,item,state}));if(hc.length){const r=await c.from("health_checks").upsert(hc);if(r.error)throw r.error}}
+ const bs=Object.entries(S.bstate).map(([id,st])=>({user_id:u.id,crossing_id:id,armed:st.armed,last_alerted_at:st.last}));if(bs.length){const r=await c.from("border_alert_state").upsert(bs);if(r.error)throw r.error}
+ for(const h of S.history.filter(t=>!t.synced).reverse()){const g=S.garage.find(x=>x.id==h.vehicleId),r=await c.from("trips").insert({user_id:u.id,garage_vehicle_id:g&&g.cloudId,started_at:h.started_at,ended_at:h.ended_at,distance_km:h.distance_km,moving_s:h.moving_s,max_kmh:h.max_kmh,fuel_l_est:h.fuel_l_est,avg_l100:h.avg_l100,by_tank:h.by_tank});if(r.error){if(/Free plan/.test(r.error.message)){cmsg(r.error.message);break}throw r.error}h.synced=true}
+ save();cmsg("Synced "+new Date().toLocaleTimeString())}
+/** loadGarageFromCloud: replaces the local garage with the signed-in user's cloud garage. */
+async function loadGarageFromCloud(){const c=await cloudClient(),u=await cloudUser();if(!u)throw Error("Sign in first.");
+ const{data,error}=await c.from("garage_vehicles").select("*, garage_tanks(*), maintenance_logs(*), health_checks(*)").eq("user_id",u.id);if(error)throw error;if(!data||!data.length){cmsg("No vehicles in the cloud yet. Press Sync now.");return}
+ S.garage=data.map(r=>{const X=newVeh(r.variant_id);X.cloudId=r.id;X.name=r.nickname||X.name;X.odo=r.odometer_km||0;X.calib=+r.learned_calibration||1;if(r.gear_ratios)X.gear={circ:+r.tire_circumference_m||2.44,axle:+r.axle_ratio||4.1,r:r.gear_ratios.map(Number)};
+  (r.garage_tanks||[]).forEach(t=>{X.tanks[t.role]={level:nm(t.level_l),km:+t.km_since_refuel||0,L:+t.l_since_refuel||0};if(t.capacity_overridden)X.ov[t.role]=+t.capacity_l});
+  X.maint=(r.maintenance_logs||[]).map(m=>({t:m.title,c:m.category||"",s:m.status||"check",d:m.done_on||"",n:m.notes||""}));(r.health_checks||[]).forEach(h=>{X.health[h.item]=h.state});return X});
+ S.activeId=S.garage[0].id;save();renderAll();cmsg("Loaded "+S.garage.length+" vehicle(s) from the cloud.")}
+const wrap=f=>async()=>{try{cmsg("Working…");await f()}catch(e){cmsg("Error: "+e.message)}};
+$("#aIn").onclick=wrap(async()=>{const c=await cloudClient(),{error}=await c.auth.signInWithPassword({email:$("#aMail").value,password:$("#aPw").value});if(error)throw error;await checkProTier();cmsg("Signed in. Plan: "+S.cloud.plan)});
+$("#aUp").onclick=wrap(async()=>{const c=await cloudClient(),{error}=await c.auth.signUp({email:$("#aMail").value,password:$("#aPw").value});if(error)throw error;cmsg("Check your email to confirm, then sign in.")});
+$("#aOut").onclick=wrap(async()=>{const c=await cloudClient();await c.auth.signOut();S.cloud.plan="local";save();updPlan();cmsg("Signed out. Back to local mode.")});
+$("#aSync").onclick=wrap(syncStateToCloud);$("#aLoad").onclick=wrap(loadGarageFromCloud);$("#aPro").onclick=wrap(async()=>{cmsg("Plan: "+await checkProTier())});
+/* ---------- init ---------- */
+$$("[data-s]").forEach(e=>{const v=gp(e.dataset.s);if(e.type=="checkbox")e.checked=!!v;else e.value=v??""});
+renderAll();planR();bordersR();tabLabels();updPlan();fcR();show(S.ui.tab=="maps"?"gps":S.ui.tab||"gps");checkNet();setInterval(render,500);requestAnimationFrame(frame);
+</script></body></html>
