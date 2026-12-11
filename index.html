@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>GCC Fleet &amp; Trip Telemetry Monitor</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --card: #131a26;
+    --card-2: #192233;
+    --border: #263248;
+    --text: #eef3fb;
+    --muted: #8fa1bd;
+    --accent: #38bdf8;
+    --accent-2: #0284c7;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding-bottom: 40px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(11, 15, 23, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px 8px;
+  }
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    font-size: 1.08rem;
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .sub-title {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .badges {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--warn);
+  }
+  .dot.ok { background: var(--ok); }
+  .dot.danger { background: var(--danger); }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    margin-top: 10px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 7px 12px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--accent-2);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .tab-btn.locked-offline {
+    border-color: rgba(245, 158, 11, 0.5);
+    color: #fbbf24;
+  }
+  main {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 14px;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 0.96rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .banner {
+    padding: 10px 12px;
+    border-radius: 11px;
+    font-size: 0.84rem;
+    margin-bottom: 12px;
+    border: 1px solid transparent;
+    display: none;
+  }
+  .banner.show { display: block; }
+  .banner.warn {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+  }
+  .banner.danger {
+    background: rgba(239, 68, 68, 0.18);
+    border-color: rgba(239, 68, 68, 0.55);
+    color: #fecaca;
+    font-weight: 600;
+  }
+  .banner.ok {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: rgba(34, 197, 94, 0.45);
+    color: #bbf7d0;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 600px) {
+    .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .stat-box {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px;
+  }
+  .stat-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .est-tag {
+    font-size: 0.65rem;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+  .stat-val {
+    font-size: 1.28rem;
+    font-weight: 700;
+    margin-top: 3px;
+  }
+  .stat-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  label {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  select, input[type="text"], input[type="number"], input[type="date"], textarea {
+    width: 100%;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 10px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    outline: none;
+  }
+  select:focus, input:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  button.btn {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 13px;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.btn.primary {
+    background: var(--accent);
+    color: #06121e;
+    border-color: var(--accent);
+  }
+  button.btn.danger {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
+  }
+  button.btn.sm {
+    padding: 5px 9px;
+    font-size: 0.76rem;
+  }
+  .status-chip {
+    display: inline-block;
+    font-size: 0.68rem;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-weight: 600;
+    background: rgba(143, 161, 189, 0.16);
+    color: var(--muted);
+  }
+  .status-chip.verified_factory_this_market,
+  .status-chip.factory_other_market {
+    background: rgba(34, 197, 94, 0.16);
+    color: #86efac;
+  }
+  .status-chip.owner_supplied,
+  .status-chip.third_party,
+  .status-chip.treaty_point {
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+  }
+  .status-chip.owner_reports,
+  .status-chip.approx_anchor,
+  .status-chip.needs_source {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fcd34d;
+  }
+  .profile-stage {
+    position: relative;
+    background: linear-gradient(180deg, #162033 0%, #0e1522 76%, #1f2937 76%, #111827 100%);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .hud-speed {
+    position: absolute;
+    left: 14px;
+    top: 12px;
+  }
+  .hud-speed .num {
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .hud-speed .unit {
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .hud-right {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: flex-end;
+  }
+  .hud-tag {
+    background: rgba(11, 15, 23, 0.82);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 600;
+  }
+  .car-svg {
+    width: 100%;
+    max-width: 440px;
+    height: auto;
+    display: block;
+    margin: 26px auto 0;
+  }
+  .stop-item, .border-item, .maint-item {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .progress-wrap {
+    width: 100%;
+    height: 8px;
+    background: #0c121d;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.25s ease;
+  }
+  .progress-bar.sub { background: #34d399; }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.82rem;
+  }
+  .terminal {
+    background: #070a10;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    min-height: 110px;
+    max-height: 210px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    color: #93c5fd;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <div>
+      <h1 id="hdrTitle">GCC Fleet &amp; Trip Telemetry</h1>
+      <div class="sub-title" id="hdrSub">2007 Toyota Land Cruiser GXR · 1FZ-FE · GCC</div>
+    </div>
+    <div class="badges">
+      <span class="pill"><span class="dot" id="gpsDot"></span><span id="gpsBadge">GPS --</span></span>
+      <span class="pill"><span class="dot" id="netDot"></span><span id="netBadge">Checking...</span></span>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="monitor">GPS Monitor</button>
+    <button class="tab-btn" data-tab="vehicle">Vehicle &amp; Specs</button>
+    <button class="tab-btn" data-tab="trip">Trip, Stops &amp; Fuel</button>
+    <button class="tab-btn" data-tab="borders">GCC Borders</button>
+    <button class="tab-btn" id="mapsTabBtn" data-tab="maps">Maps</button>
+    <button class="tab-btn" data-tab="obd">Cable Code</button>
+    <button class="tab-btn" data-tab="maint">Maintenance &amp; Health</button>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: GPS MONITOR -->
+  <section class="panel active" id="panel-monitor">
+    <div id="gpsBanner" class="banner warn"></div>
+    <div id="speedBanner" class="banner danger"></div>
+    <div id="borderBanner" class="banner warn"></div>
+
+    <div class="profile-stage">
+      <div class="hud-speed">
+        <div class="num" id="speedNum">0</div>
+        <div class="unit">km/h · GPS (<span id="accText">--</span> m)</div>
+      </div>
+      <div class="hud-right">
+        <span class="hud-tag" id="hudLimit">Limit 120 km/h</span>
+        <span class="hud-tag" id="hudBorder">Border --</span>
+        <span class="hud-tag" id="hudTank">Main Tank</span>
+      </div>
+      <!-- True flat side-profile ("sideways") 100 Series Land Cruiser SVG -->
+      <svg class="car-svg" viewBox="0 0 520 175" xmlns="http://www.w3.org/2000/svg" aria-label="Side profile Land Cruiser 100">
+        <!-- Roof rack -->
+        <rect x="85" y="22" width="235" height="5" rx="2" fill="#475569"/>
+        <rect x="105" y="27" width="8" height="6" fill="#334155"/>
+        <rect x="200" y="27" width="8" height="6" fill="#334155"/>
+        <rect x="295" y="27" width="8" height="6" fill="#334155"/>
+        <!-- Upper cabin & body (strictly flat side profile) -->
+        <path d="M52,118 L52,72 L76,34 L322,34 L388,74 L468,80 L474,118 Z" fill="#e2e8f0"/>
+        <!-- Lower GCC two-tone grey cladding -->
+        <path d="M48,118 L476,118 L474,134 L48,134 Z" fill="#64748b"/>
+        <!-- Front & rear bumpers -->
+        <rect x="38" y="112" width="22" height="22" rx="4" fill="#475569"/>
+        <rect x="462" y="112" width="22" height="22" rx="4" fill="#475569"/>
+        <!-- Side windows -->
+        <polygon points="82,42 152,42 152,72 68,72" fill="#1e293b"/>
+        <rect x="160" y="42" width="76" height="30" rx="2" fill="#1e293b"/>
+        <rect x="244" y="42" width="72" height="30" rx="2" fill="#1e293b"/>
+        <polygon points="324,42 378,72 324,72" fill="#1e293b"/>
+        <!-- Door lines & handles -->
+        <line x1="240" y1="42" x2="240" y2="132" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="320" y1="42" x2="320" y2="132" stroke="#94a3b8" stroke-width="1.5"/>
+        <rect x="218" y="84" width="14" height="4" rx="2" fill="#475569"/>
+        <rect x="298" y="84" width="14" height="4" rx="2" fill="#475569"/>
+        <!-- Side badge -->
+        <text x="386" y="106" fill="#b45309" font-size="9" font-weight="700" font-family="sans-serif" id="svgBadge">4500 EFI</text>
+        <!-- Headlight & Taillight -->
+        <rect x="465" y="84" width="9" height="14" rx="2" fill="#fef08a"/>
+        <rect x="49" y="82" width="7" height="22" rx="2" fill="#ef4444"/>
+        <!-- Wheel arches -->
+        <path d="M88,134 A42,42 0 0,1 172,134 Z" fill="#0b0f17"/>
+        <path d="M352,134 A42,42 0 0,1 436,134 Z" fill="#0b0f17"/>
+        <!-- Rear Wheel -->
+        <circle cx="130" cy="134" r="34" fill="#111827" stroke="#334155" stroke-width="3"/>
+        <circle cx="130" cy="134" r="20" fill="#94a3b8"/>
+        <circle cx="130" cy="134" r="7" fill="#334155"/>
+        <!-- Front Wheel -->
+        <circle cx="394" cy="134" r="34" fill="#111827" stroke="#334155" stroke-width="3"/>
+        <circle cx="394" cy="134" r="20" fill="#94a3b8"/>
+        <circle cx="394" cy="134" r="7" fill="#334155"/>
+      </svg>
+    </div>
+
+    <div class="card">
+      <div class="btn-row">
+        <button class="btn primary" id="gpsToggleBtn">Start GPS</button>
+        <label style="display:inline-flex;align-items:center;gap:5px;margin:0;color:var(--text);font-size:0.82rem;">
+          <input type="checkbox" id="optSound" checked /> Sound
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:5px;margin:0;color:var(--text);font-size:0.82rem;">
+          <input type="checkbox" id="optVibe" checked /> Vibrate
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:5px;margin:0;color:var(--text);font-size:0.82rem;">
+          <input type="checkbox" id="optWake" checked /> Keep awake
+        </label>
+        <button class="btn danger sm" id="resetTripBtn" style="margin-left:auto;">Reset Trip</button>
+      </div>
+      <div class="sub-title" style="margin-top:8px;">
+        Requires HTTPS (e.g. GitHub Pages) or localhost. State auto-saves continuously so switching apps never resets your trip.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Speed Limit &amp; Border Alert Settings</h2>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button class="btn sm limit-preset" data-limit="120">Dubai 120</button>
+        <button class="btn sm limit-preset" data-limit="160">Abu Dhabi 160</button>
+        <button class="btn sm limit-preset" data-limit="120">KSA 120</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label for="customLimitInput">Custom Speed Limit (km/h)</label>
+          <input type="number" id="customLimitInput" min="20" max="260" step="5" value="120" />
+        </div>
+        <div>
+          <label for="borderRadiusInput">Border Alert Radius (km)</label>
+          <input type="number" id="borderRadiusInput" min="1" max="50" step="1" value="5" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Live Telemetry &amp; Software Estimates</h2>
+      <div class="grid-3">
+        <div class="stat-box">
+          <div class="stat-label">Trip Distance</div>
+          <div class="stat-val" id="mDist">0.00 km</div>
+          <div class="stat-sub" id="mTime">00:00:00 drive time</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Est. RPM <span class="est-tag">Rough Est.</span></div>
+          <div class="stat-val" id="mRpm">750 rpm</div>
+          <div class="stat-sub">From GPS speed &amp; gear</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Distance to Empty <span class="est-tag">Est.</span></div>
+          <div class="stat-val" id="mDte">-- km</div>
+          <div class="stat-sub" id="mFuelRem">-- L remaining</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Trip Fuel Used <span class="est-tag">Est.</span></div>
+          <div class="stat-val" id="mFuelUsed">0.00 L</div>
+          <div class="stat-sub" id="mAvgCons">-- L/100 km</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Rough Throttle <span class="est-tag">Est.</span></div>
+          <div class="stat-val" id="mThrottle">0%</div>
+          <div class="stat-sub">From GPS Δv/Δt &amp; drag</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Rough Braking <span class="est-tag">Est.</span></div>
+          <div class="stat-val" id="mBrake">0%</div>
+          <div class="stat-sub">Deceleration rate</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Dual-Tank Fuel Tracker (Main &amp; Sub)</h2>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button class="btn sm primary" id="useMainBtn">Active: Main Tank</button>
+        <button class="btn sm" id="useSubBtn">Switch to Sub Tank</button>
+        <button class="btn sm" id="refillFullBtn" style="margin-left:auto;">Refill Both Full</button>
+      </div>
+      <div class="grid-2">
+        <div class="stat-box">
+          <div class="stat-label">Main Tank <span id="mainCapBadge">96 L</span></div>
+          <div class="stat-val" id="mainRemText">96.0 L</div>
+          <div class="progress-wrap"><div class="progress-bar" id="mainBar" style="width:100%"></div></div>
+          <div class="stat-sub" id="mainEconText">Avg: -- L/100 km (-- km/L)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Sub Tank <span id="subCapBadge">45 L</span></div>
+          <div class="stat-val" id="subRemText">45.0 L</div>
+          <div class="progress-wrap"><div class="progress-bar sub" id="subBar" style="width:100%"></div></div>
+          <div class="stat-sub" id="subEconText">Avg: -- L/100 km (-- km/L)</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: VEHICLE & VERIFIED SPECS -->
+  <section class="panel" id="panel-vehicle">
+    <div class="card">
+      <h2>Select Vehicle (Auto-Populates Verified Specs)</h2>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label for="selMake">Make</label>
+          <select id="selMake"></select>
+        </div>
+        <div>
+          <label for="selModel">Model</label>
+          <select id="selModel"></select>
+        </div>
+        <div>
+          <label for="selGen">Generation / Years</label>
+          <select id="selGen"></select>
+        </div>
+        <div>
+          <label for="selVariant">Market / Trim / Engine</label>
+          <select id="selVariant"></select>
+        </div>
+      </div>
+      <div id="variantSpecCard" class="stat-box"></div>
+    </div>
+
+    <div class="card">
+      <h2>Per-Vehicle Tank Capacity &amp; Fuel Level Overrides</h2>
+      <div class="sub-title" style="margin-bottom:10px;">
+        Auto-populated from the seed catalog; adjust here if your vehicle has a custom tank or partial fuel load.
+      </div>
+      <div class="grid-2">
+        <div>
+          <label for="ovrMainCap">Main Tank Capacity (L)</label>
+          <input type="number" id="ovrMainCap" min="0" max="300" step="1" />
+        </div>
+        <div>
+          <label for="ovrMainLvl">Current Main Fuel (L)</label>
+          <input type="number" id="ovrMainLvl" min="0" max="300" step="0.5" />
+        </div>
+        <div>
+          <label for="ovrSubCap">Sub Tank Capacity (L, 0 if single tank)</label>
+          <input type="number" id="ovrSubCap" min="0" max="300" step="1" />
+        </div>
+        <div>
+          <label for="ovrSubLvl">Current Sub Fuel (L)</label>
+          <input type="number" id="ovrSubLvl" min="0" max="300" step="0.5" />
+        </div>
+        <div>
+          <label for="ovrConsHwy">Highway Consumption (L/100 km)</label>
+          <input type="number" id="ovrConsHwy" min="3" max="45" step="0.1" />
+        </div>
+        <div>
+          <label for="ovrConsCity">City Consumption (L/100 km)</label>
+          <input type="number" id="ovrConsCity" min="3" max="55" step="0.1" />
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn primary" id="saveVehicleOvrBtn">Save Vehicle Settings</button>
+        <button class="btn" id="resetVehicleSeedBtn">Reset to Catalog Defaults</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: TRIP, STOPS & FUEL CALCULATOR -->
+  <section class="panel" id="panel-trip">
+    <div class="card">
+      <h2>Route Planner, Intermediate Stops &amp; Fuel Estimate</h2>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label for="routeOriginSel">Starting Point</label>
+          <select id="routeOriginSel"></select>
+        </div>
+        <div>
+          <label for="routeDestSel">Final Destination</label>
+          <select id="routeDestSel"></select>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label for="customDestName">Or Custom Destination Label</label>
+          <input type="text" id="customDestName" placeholder="e.g. Uncle's House, Dammam" />
+        </div>
+        <div>
+          <label for="customDestCoords">Custom Destination Lat, Lon (optional)</label>
+          <input type="text" id="customDestCoords" placeholder="e.g. 26.4207, 50.0888" />
+        </div>
+      </div>
+
+      <h2 style="margin-top:12px;">Intermediate Stops</h2>
+      <div class="btn-row" style="margin-bottom:8px;">
+        <select id="addStopPreset" style="flex:1;min-width:170px;"></select>
+        <button class="btn primary sm" id="addStopBtn">+ Add Stop</button>
+      </div>
+      <div id="stopsList"></div>
+
+      <div class="stat-box" id="routeSummaryBox" style="margin-top:10px;"></div>
+
+      <div class="btn-row" style="margin-top:10px;">
+        <a id="gmapsExternalLink" class="btn primary" href="#" target="_blank" rel="noopener" style="text-decoration:none;">Open Multi-Stop Route in Google Maps</a>
+        <button class="btn" id="openMapsTabFromTripBtn">View in Maps Tab</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: GCC BORDERS -->
+  <section class="panel" id="panel-borders">
+    <div class="card">
+      <h2>Nearest GCC Land Borders</h2>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div>
+          <label for="borderRefSel">Reference Location (when GPS is off)</label>
+          <select id="borderRefSel"></select>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Active Reference</div>
+          <div class="stat-val" id="borderRefLabel" style="font-size:0.95rem;">Dubai (Default)</div>
+          <div class="stat-sub">Uses live GPS automatically when running</div>
+        </div>
+      </div>
+      <div id="bordersList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: MAPS (OFFLINE LOCKED) -->
+  <section class="panel" id="panel-maps">
+    <div class="card" id="mapsOnlineCard">
+      <h2>Route Map &amp; Directions</h2>
+      <div class="sub-title" id="mapsRouteCaption" style="margin-bottom:10px;"></div>
+      <div id="mapsContainer" style="width:100%;height:380px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#0c121d;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 6: CABLE CODE CHECK -->
+  <section class="panel" id="panel-obd">
+    <div class="card">
+      <h2>Diagnostic Code Checker</h2>
+      <div id="obdProtoSummary" class="stat-box" style="margin-bottom:12px;"></div>
+
+      <h2>1. Toyota 1FZ-FE 2-Digit DLC3 Flash-Code Lookup (RM321E)</h2>
+      <div class="sub-title" style="margin-bottom:8px;">
+        Bridge DLC3 Pin 13 (Tc) to Pin 4 (CG) with ignition ON, count Check Engine flashes, and enter the 2-digit code below:
+      </div>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <input type="text" id="flashCodeInput" placeholder="Enter 2-digit code (e.g. 21, 25, 42) or leave blank for all" style="flex:1;" />
+        <button class="btn primary" id="lookupFlashBtn">Lookup Code</button>
+      </div>
+      <div id="flashCodeResult"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Web Serial CAN-Bus Code Check (For Newer CAN Vehicles)</h2>
+      <div class="sub-title" style="margin-bottom:8px;">
+        Strictly sends standard OBD-II DTC read commands (`03` / `07`) on user click—no automatic K-Line init loops.
+      </div>
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button class="btn primary" id="serialConnectBtn">Connect USB Serial</button>
+        <button class="btn" id="serialReadDtcBtn" disabled>Read Stored DTCs (03)</button>
+        <button class="btn" id="serialDisconnectBtn" disabled>Disconnect</button>
+      </div>
+      <div class="terminal mono" id="serialLog">Ready. Select a CAN-equipped vehicle or connect a supported USB serial adapter on desktop Chrome/Edge.</div>
+    </div>
+  </section>
+
+  <!-- TAB 7: MAINTENANCE & HEALTH -->
+  <section class="panel" id="panel-maint">
+    <div class="card">
+      <h2>Vehicle Health Checks</h2>
+      <div class="grid-2" id="healthGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>Maintenance Log</h2>
+      <div class="grid-3" style="margin-bottom:8px;">
+        <input type="text" id="newMaintTitle" placeholder="Service item..." />
+        <input type="text" id="newMaintCat" placeholder="Category (Engine, Fluids...)" />
+        <input type="text" id="newMaintDue" placeholder="Date / Due (e.g. 2026-12)" />
+      </div>
+      <button class="btn primary sm" id="addMaintBtn" style="margin-bottom:10px;">+ Add Maintenance Item</button>
+      <div id="maintList"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ==================== EMBEDDED SEED CATALOG (FROM seed.json) ====================
+const SEED_DATA = {
+  "schema_version": 1,
+  "status_legend": {
+    "verified_factory_this_market": "Factory doc (exact market/trim)",
+    "factory_other_market": "Factory doc (other market)",
+    "third_party": "Third-party database/press",
+    "owner_reports": "Owner / forum report",
+    "owner_supplied": "Owner-supplied (confirm in manual)",
+    "needs_source": "Needs source / unconfirmed"
+  },
+  "sources": {
+    "src_toyota_ncf276e": "Toyota NCF276E, Land Cruiser 100 Series Specs (EU/AU): 96 L main tank",
+    "src_carsales_lc300": "carsales.com.au: LC300 80L+30L; LC200 138L total; LC100 141L total",
+    "src_autodata_j100": "auto-data.net: J100 4.7 V8 tank 96 L; urban 21.5 / highway 13.4 / combined 16.3 L/100 km",
+    "src_rm321e": "Toyota RM321E 1FZ-FE Engine Repair Manual (pages 205-207)",
+    "src_exploroz": "ExplorOz 4.5 petrol 100 Series reports (~16.5 L/100 km highway, ~22.5 L/100 km city)",
+    "src_owner_lc100": "Owner-supplied: 96 L main + 45 L sub = 141 L for 2007 GCC GXR 1FZ-FE",
+    "src_wikipedia_borders": "Kuwait-Saudi Treaty Annex Boundary Point G",
+    "src_owner_border": "Owner-supplied coordinates for Al Ghuwaifat / Al Batha (24.1281, 51.6180)",
+    "src_anchor": "Approximate regional crossing anchor (needs on-site GPS survey)"
+  },
+  "makes": [
+    { "id": "toyota", "name": "Toyota" }
+  ],
+  "models": [
+    { "id": "toyota-land-cruiser", "make_id": "toyota", "name": "Land Cruiser" }
+  ],
+  "generations": [
+    { "id": "lc-j100", "model_id": "toyota-land-cruiser", "code": "J100", "year_from": 1998, "year_to": 2007 },
+    { "id": "lc-j200", "model_id": "toyota-land-cruiser", "code": "J200", "year_from": 2007, "year_to": 2021 },
+    { "id": "lc-j300", "model_id": "toyota-land-cruiser", "code": "J300", "year_from": 2021, "year_to": 2026 }
+  ],
+  "variants": [
+    {
+      "id": "toyota-lc100-gcc-gxr-1fz-fe",
+      "generation_id": "lc-j100",
+      "market": "GCC",
+      "trim": "GXR",
+      "engine_code": "1FZ-FE",
+      "displacement_cc": 4477,
+      "cylinders": 6,
+      "fuel_type": "petrol",
+      "transmission": "4-speed automatic",
+      "drive": "4WD",
+      "year_from": 2003,
+      "year_to": 2007,
+      "badge": "4500 EFI",
+      "tanks": [
+        { "role": "main", "capacity_l": 96, "status": "factory_other_market", "source_id": "src_toyota_ncf276e", "note": "96 L main tank (NCF276E)." },
+        { "role": "sub", "capacity_l": 45, "status": "owner_supplied", "source_id": "src_owner_lc100", "note": "45 L sub tank (141 L combined)." }
+      ],
+      "consumption": [
+        { "cycle": "city", "l_per_100km": 22.5, "status": "owner_reports", "source_id": "src_exploroz" },
+        { "cycle": "highway", "l_per_100km": 16.5, "status": "owner_reports", "source_id": "src_exploroz" }
+      ],
+      "obd": {
+        "protocol": "toyota_2digit_flash",
+        "status": "owner_supplied",
+        "flash_code_table": "rm321e-1fz-fe",
+        "note": "Uses 2-digit DLC3 flash codes (RM321E). Standard ELM327 K-Line auto-init is unreliable on GCC 1FZ-FE."
+      },
+      "maintenance_template": [
+        ["Spark plugs", "Engine", "Done", ""],
+        ["Front differential oil", "Drivetrain", "Done", ""],
+        ["Rear differential oil", "Drivetrain", "Done", ""],
+        ["Gearbox (A/T) oil service", "Drivetrain", "Done", "2026-07"],
+        ["Grille bracket", "Body", "Done", ""],
+        ["Wiper / washer leak fix", "Body", "Watch", "Recheck headlight washer"],
+        ["Fluids (coolant, brake, power steering, washer)", "Fluids", "Done", ""],
+        ["Brakes (pads, discs, fluid)", "Brakes", "Done", ""],
+        ["Suspension (shocks, bushes, links)", "Suspension", "Done", ""],
+        ["Hoses and V-belt", "Engine", "Done", ""],
+        ["Engine oil top-up", "Fluids", "Done", ""],
+        ["RTA emissions and brakes inspection", "Inspection", "Passed", "2026-11"]
+      ]
+    },
+    {
+      "id": "toyota-lc100-gcc-vx-2uz-fe",
+      "generation_id": "lc-j100",
+      "market": "GCC",
+      "trim": "VX",
+      "engine_code": "2UZ-FE",
+      "displacement_cc": 4664,
+      "cylinders": 8,
+      "fuel_type": "petrol",
+      "transmission": "4/5-speed automatic",
+      "drive": "4WD",
+      "year_from": 2003,
+      "year_to": 2007,
+      "badge": "4700 V8",
+      "tanks": [
+        { "role": "main", "capacity_l": 96, "status": "third_party", "source_id": "src_autodata_j100", "note": "96 L main tank." },
+        { "role": "sub", "capacity_l": null, "status": "needs_source", "source_id": null, "note": "Sub tank capacity unconfirmed for GCC VX." }
+      ],
+      "consumption": [
+        { "cycle": "city", "l_per_100km": 21.5, "status": "third_party", "source_id": "src_autodata_j100" },
+        { "cycle": "highway", "l_per_100km": 13.4, "status": "third_party", "source_id": "src_autodata_j100" },
+        { "cycle": "combined", "l_per_100km": 16.3, "status": "third_party", "source_id": "src_autodata_j100" }
+      ],
+      "obd": {
+        "protocol": "unknown",
+        "status": "needs_source",
+        "flash_code_table": null,
+        "note": "OBD protocol varies by market/year."
+      },
+      "maintenance_template": [
+        ["Timing belt & water pump", "Engine", "Check", "Every 150,000 km"],
+        ["Engine oil & filter", "Fluids", "Check", "Every 5,000 km"]
+      ]
+    },
+    {
+      "id": "toyota-lc200-gcc-gxr-3ur-fe",
+      "generation_id": "lc-j200",
+      "market": "GCC",
+      "trim": "GXR",
+      "engine_code": "3UR-FE",
+      "displacement_cc": 5663,
+      "cylinders": 8,
+      "fuel_type": "petrol",
+      "transmission": "6-speed automatic",
+      "drive": "4WD",
+      "year_from": 2008,
+      "year_to": 2021,
+      "badge": "5.7 V8",
+      "tanks": [
+        { "role": "main", "capacity_l": null, "status": "needs_source", "source_id": null, "note": "138 L combined reported; main/sub split needs confirmation." },
+        { "role": "sub", "capacity_l": null, "status": "needs_source", "source_id": null, "note": "Enter your split in Overrides below." }
+      ],
+      "consumption": [],
+      "obd": {
+        "protocol": "can",
+        "status": "needs_source",
+        "flash_code_table": null,
+        "note": "CAN-bus OBD-II supported."
+      },
+      "maintenance_template": [
+        ["Engine oil & filter", "Fluids", "Check", "Every 5,000-10,000 km"],
+        ["A/T fluid & differential oils", "Drivetrain", "Check", "Every 40,000 km"]
+      ]
+    },
+    {
+      "id": "toyota-lc300-gcc-gxr-v35tt",
+      "generation_id": "lc-j300",
+      "market": "GCC",
+      "trim": "GXR",
+      "engine_code": "V35A-FTS",
+      "displacement_cc": 3445,
+      "cylinders": 6,
+      "fuel_type": "petrol",
+      "transmission": "10-speed automatic",
+      "drive": "4WD",
+      "year_from": 2022,
+      "year_to": 2026,
+      "badge": "3.5 V6 TT",
+      "tanks": [
+        { "role": "main", "capacity_l": 80, "status": "third_party", "source_id": "src_carsales_lc300", "note": "80 L main (AU report; confirm for GCC)." },
+        { "role": "sub", "capacity_l": 30, "status": "third_party", "source_id": "src_carsales_lc300", "note": "30 L sub (AU report; confirm for GCC)." }
+      ],
+      "consumption": [],
+      "obd": {
+        "protocol": "can",
+        "status": "needs_source",
+        "flash_code_table": null,
+        "note": "CAN-bus OBD-II supported."
+      },
+      "maintenance_template": [
+        ["Engine oil & filter", "Fluids", "Check", "Every 10,000 km"]
+      ]
+    }
+  ],
+  "flash_code_tables": {
+    "rm321e-1fz-fe": {
+      "title": "1FZ-FE Two-Digit Diagnostic Codes (RM321E, pp. 205-207)",
+      "codes": {
+        "12": ["RPM signal: no NE or G signal while cranking", "Distributor circuit, distributor, starter signal circuit, ECU"],
+        "13": ["RPM signal: no NE signal above 1,000 rpm", "Distributor circuit, distributor, ECU"],
+        "14": ["Ignition signal (IGF) missing", "Igniter and ignition coil circuit, igniter and coil, ECU"],
+        "21": ["No.1 oxygen sensor signal or heater", "Oxygen sensor circuit, oxygen sensor, ECU"],
+        "22": ["Coolant temperature sensor circuit", "Coolant temp sensor circuit, sensor, ECU"],
+        "24": ["Intake air temperature sensor circuit", "IAT sensor circuit, sensor, ECU"],
+        "25": ["Air-fuel ratio lean malfunction", "Injectors, fuel pressure, air flow meter, oxygen sensors, ignition, engine ground, ECU"],
+        "28": ["No.2 oxygen sensor signal or heater", "Oxygen sensor circuit, oxygen sensor, ECU"],
+        "31": ["Air flow meter signal (VS-E2 open)", "Air flow meter circuit, meter, ECU"],
+        "32": ["Air flow meter signal (VC-VS short or E2 open)", "Air flow meter circuit, meter, ECU"],
+        "35": ["Vacuum (altitude) sensor signal", "ECU"],
+        "41": ["Throttle position sensor circuit", "TP sensor circuit, sensor, ECU"],
+        "42": ["Vehicle speed sensor signal", "Speed sensor circuit, sensor, ECU"],
+        "43": ["Starter signal (STA) missing", "Ignition switch circuit, switch, ECU"],
+        "52": ["No.1 knock sensor signal", "Knock sensor circuit, sensor, ECU"],
+        "53": ["Knock control signal (ECU)", "ECU"],
+        "55": ["No.2 knock sensor signal", "Knock sensor circuit, sensor, ECU"]
+      }
+    }
+  },
+  "cities": [
+    ["Dubai (Al Satwa)", 25.2240, 55.2720],
+    ["Abu Dhabi", 24.4539, 54.3773],
+    ["Al Ghuwaifat / Al Batha Border", 24.1281, 51.6180],
+    ["Al Hofuf / Al Ahsa", 25.3833, 49.5833],
+    ["Dammam", 26.4207, 50.0888],
+    ["Riyadh", 24.7136, 46.6753],
+    ["Al Khafji / Nuwaiseeb Border", 28.53433, 48.43057],
+    ["Kuwait City", 29.3759, 47.9774],
+    ["Doha", 25.2854, 51.5310],
+    ["Manama", 26.2285, 50.5860],
+    ["Muscat", 23.5880, 58.3829]
+  ],
+  "border_crossings": [
+    {
+      "id": "ghuwaifat-batha",
+      "name": "Al Ghuwaifat / Al Batha",
+      "country_a": "AE",
+      "country_b": "SA",
+      "lat": 24.1281,
+      "lon": 51.6180,
+      "coord_status": "owner_supplied",
+      "tolerance_km": 1,
+      "hours": "24 h (reported)",
+      "notes": "Main UAE–Saudi Arabia land border crossing."
+    },
+    {
+      "id": "khafji-nuwaiseeb",
+      "name": "Al Khafji / Nuwaiseeb",
+      "country_a": "SA",
+      "country_b": "KW",
+      "lat": 28.53433,
+      "lon": 48.43057,
+      "coord_status": "treaty_point",
+      "tolerance_km": 5,
+      "hours": "24 h (reported)",
+      "notes": "Coastal KSA–Kuwait border crossing (treaty boundary point G)."
+    },
+    {
+      "id": "salmi-raqi",
+      "name": "Salmi / Ar-Raqi",
+      "country_a": "SA",
+      "country_b": "KW",
+      "lat": null,
+      "lon": null,
+      "coord_status": "approx_anchor",
+      "tolerance_km": 10,
+      "hours": null,
+      "notes": "Second KSA–Kuwait crossing. Coordinates not located yet (needs GPS survey)."
+    },
+    {
+      "id": "salwa-abu-samra",
+      "name": "Salwa / Abu Samra",
+      "country_a": "SA",
+      "country_b": "QA",
+      "lat": 24.74,
+      "lon": 50.83,
+      "coord_status": "approx_anchor",
+      "tolerance_km": 10,
+      "hours": null,
+      "notes": "KSA–Qatar land border crossing (approximate anchor)."
+    },
+    {
+      "id": "king-fahd-causeway",
+      "name": "King Fahd Causeway",
+      "country_a": "SA",
+      "country_b": "BH",
+      "lat": 26.197,
+      "lon": 50.318,
+      "coord_status": "approx_anchor",
+      "tolerance_km": 12,
+      "hours": null,
+      "notes": "KSA–Bahrain causeway border island (approximate anchor)."
+    },
+    {
+      "id": "hatta",
+      "name": "Hatta",
+      "country_a": "AE",
+      "country_b": "OM",
+      "lat": 24.81,
+      "lon": 56.13,
+      "coord_status": "approx_anchor",
+      "tolerance_km": 8,
+      "hours": null,
+      "notes": "UAE–Oman crossing at Hatta (approximate anchor)."
+    },
+    {
+      "id": "khatmat-malaha",
+      "name": "Khatmat Malaha",
+      "country_a": "AE",
+      "country_b": "OM",
+      "lat": 25.0,
+      "lon": 56.35,
+      "coord_status": "approx_anchor",
+      "tolerance_km": 15,
+      "hours": null,
+      "notes": "UAE–Oman east coast crossing (approximate anchor)."
+    },
+    {
+      "id": "al-ain-buraimi",
+      "name": "Al Ain / Al Buraimi (Hili)",
+      "country_a": "AE",
+      "country_b": "OM",
+      "lat": 24.24,
+      "lon": 55.78,
+      "coord_status": "approx_anchor",
+      "tolerance_km": 10,
+      "hours": null,
+      "notes": "UAE–Oman crossing between Al Ain and Buraimi (approximate anchor)."
+    }
+  ]
+};
+
+// ==================== STATE & PERSISTENCE ====================
+const STORAGE_KEY = "gcc_fleet_telemetry_v1";
+
+const DEFAULT_STATE = {
+  selectedVariantId: "toyota-lc100-gcc-gxr-1fz-fe",
+  vehicleOverrides: {}, // { [variantId]: { mainCap, mainLvl, subCap, subLvl, consHwy, consCity } }
+  activeTank: "main",
+  speedLimit: 120,
+  borderRadiusKm: 5,
+  alertedBorders: {}, // { [borderId]: true }
+  optSound: true,
+  optVibe: true,
+  optWake: true,
+  trip: {
+    distKm: 0,
+    movingSec: 0,
+    fuelUsedL: 0,
+    mainKm: 0,
+    mainFuelL: 0,
+    subKm: 0,
+    subFuelL: 0
+  },
+  route: {
+    originIdx: 0,
+    destIdx: 4, // Dammam default
+    customDestName: "",
+    customDestCoords: "",
+    stops: [
+      { name: "Al Ghuwaifat / Al Batha Border", lat: 24.1281, lon: 51.6180 }
+    ]
+  },
+  borderRefCityIdx: 0,
+  health: {
+    "Engine & Ignition": "ok",
+    "Cooling & Hoses": "ok",
+    "Gearbox & Diffs": "ok",
+    "Brakes & Suspension": "ok",
+    "Headlight Washer": "watch",
+    "Dual Fuel Tanks": "ok"
+  },
+  maintByVariant: {}
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    const parsed = JSON.parse(raw);
+    return {
+      ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+      ...parsed,
+      trip: { ...DEFAULT_STATE.trip, ...(parsed.trip || {}) },
+      route: { ...DEFAULT_STATE.route, ...(parsed.route || {}) },
+      health: { ...DEFAULT_STATE.health, ...(parsed.health || {}) }
+    };
+  } catch (e) {
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+}
+
+let state = loadState();
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+window.addEventListener("visibilitychange", () => { if (document.hidden) saveState(); });
+window.addEventListener("pagehide", saveState);
+setInterval(saveState, 4000);
+
+// ==================== HELPERS ====================
+function getVariant(id) {
+  return SEED_DATA.variants.find(v => v.id === id) || SEED_DATA.variants[0];
+}
+
+function getEffectiveSpecs(variant) {
+  const ovr = state.vehicleOverrides[variant.id] || {};
+  const mainTank = variant.tanks.find(t => t.role === "main") || {};
+  const subTank = variant.tanks.find(t => t.role === "sub") || {};
+  const hwy = variant.consumption.find(c => c.cycle === "highway") || variant.consumption.find(c => c.cycle === "combined") || {};
+  const city = variant.consumption.find(c => c.cycle === "city") || {};
+
+  const mainCap = ovr.mainCap !== undefined ? Number(ovr.mainCap) : (mainTank.capacity_l ?? 90);
+  const subCap = ovr.subCap !== undefined ? Number(ovr.subCap) : (subTank.capacity_l ?? 0);
+  const mainLvl = ovr.mainLvl !== undefined ? Number(ovr.mainLvl) : mainCap;
+  const subLvl = ovr.subLvl !== undefined ? Number(ovr.subLvl) : subCap;
+  const consHwy = ovr.consHwy !== undefined ? Number(ovr.consHwy) : (hwy.l_per_100km ?? 16.5);
+  const consCity = ovr.consCity !== undefined ? Number(ovr.consCity) : (city.l_per_100km ?? 22.0);
+
+  return { mainCap, mainLvl, subCap, subLvl, consHwy, consCity };
+}
+
+function setEffectiveSpecs(variantId, patch) {
+  const v = getVariant(variantId);
+  const cur = getEffectiveSpecs(v);
+  state.vehicleOverrides[variantId] = { ...cur, ...patch };
+  saveState();
+}
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const toRad = d => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatDuration(sec) {
+  const s = Math.floor(sec);
+  const h = String(Math.floor(s / 3600)).padStart(2, "0");
+  const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  return `${h}:${m}:${ss}`;
+}
+
+function beepAlert(freq = 880, durationMs = 240) {
+  if (state.optVibe && navigator.vibrate) {
+    navigator.vibrate([180, 90, 180]);
+  }
+  if (!state.optSound) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.value = 0.14;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    setTimeout(() => { osc.stop(); ctx.close(); }, durationMs);
+  } catch (e) {}
+}
+
+// ==================== ONLINE / OFFLINE CHECK (FOR MAPS TAB LOCK) ====================
+let isOnlineVerified = navigator.onLine;
+
+async function checkInternetReachable() {
+  if (!navigator.onLine) {
+    isOnlineVerified = false;
+    updateNetUI();
+    return false;
+  }
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 2500);
+    await fetch("https://tile.openstreetmap.org/0/0/0.png", {
+      mode: "no-cors",
+      cache: "no-store",
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    isOnlineVerified = true;
+  } catch (e) {
+    isOnlineVerified = false;
+  }
+  updateNetUI();
+  return isOnlineVerified;
+}
+
+function updateNetUI() {
+  const dot = document.getElementById("netDot");
+  const badge = document.getElementById("netBadge");
+  const mapsBtn = document.getElementById("mapsTabBtn");
+  if (isOnlineVerified) {
+    dot.className = "dot ok";
+    badge.textContent = "Online";
+    mapsBtn.classList.remove("locked-offline");
+    mapsBtn.textContent = "Maps";
+  } else {
+    dot.className = "dot danger";
+    badge.textContent = "Offline";
+    mapsBtn.classList.add("locked-offline");
+    mapsBtn.textContent = "Maps (Offline Lock)";
+  }
+}
+
+window.addEventListener("online", checkInternetReachable);
+window.addEventListener("offline", () => {
+  isOnlineVerified = false;
+  updateNetUI();
+});
+
+// ==================== TABS WITH STRICT OFFLINE MAPS BLOCK ====================
+async function switchTab(tabName) {
+  if (tabName === "maps") {
+    const ok = await checkInternetReachable();
+    if (!ok) {
+      alert("Offline — Maps Unavailable. Connect to the internet to open the Maps tab. GPS Monitor, saved stops, borders, and Maintenance/Code tabs remain available offline.");
+      return; // Refuse to open Maps tab
+    }
+    renderMapsEmbed();
+  }
+  document.querySelectorAll(".tab-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === tabName);
+  });
+  document.querySelectorAll(".panel").forEach(p => {
+    p.classList.toggle("active", p.id === `panel-${tabName}`);
+  });
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+// ==================== VEHICLE SELECTOR & SPECS ====================
+function initVehicleSelectors() {
+  const v = getVariant(state.selectedVariantId);
+  const gen = SEED_DATA.generations.find(g => g.id === v.generation_id);
+  const model = SEED_DATA.models.find(m => m.id === gen.model_id);
+
+  const selMake = document.getElementById("selMake");
+  selMake.innerHTML = SEED_DATA.makes.map(m => `<option value="${m.id}">${m.name}</option>`).join("");
+  selMake.value = model.make_id;
+
+  populateModels(model.make_id, model.id, gen.id, v.id);
+
+  selMake.addEventListener("change", () => populateModels(selMake.value));
+  document.getElementById("selModel").addEventListener("change", () => {
+    populateGens(document.getElementById("selModel").value);
+  });
+  document.getElementById("selGen").addEventListener("change", () => {
+    populateVariants(document.getElementById("selGen").value);
+  });
+  document.getElementById("selVariant").addEventListener("change", () => {
+    state.selectedVariantId = document.getElementById("selVariant").value;
+    saveState();
+    applySelectedVariant();
+  });
+}
+
+function populateModels(makeId, targetModelId, targetGenId, targetVarId) {
+  const models = SEED_DATA.models.filter(m => m.make_id === makeId);
+  const selModel = document.getElementById("selModel");
+  selModel.innerHTML = models.map(m => `<option value="${m.id}">${m.name}</option>`).join("");
+  if (targetModelId) selModel.value = targetModelId;
+  populateGens(selModel.value, targetGenId, targetVarId);
+}
+
+function populateGens(modelId, targetGenId, targetVarId) {
+  const gens = SEED_DATA.generations.filter(g => g.model_id === modelId);
+  const selGen = document.getElementById("selGen");
+  selGen.innerHTML = gens.map(g => `<option value="${g.id}">${g.code} (${g.year_from}–${g.year_to || "Present"})</option>`).join("");
+  if (targetGenId) selGen.value = targetGenId;
+  populateVariants(selGen.value, targetVarId);
+}
+
+function populateVariants(genId, targetVarId) {
+  const vars = SEED_DATA.variants.filter(v => v.generation_id === genId);
+  const selVar = document.getElementById("selVariant");
+  selVar.innerHTML = vars.map(v => `<option value="${v.id}">${v.market} ${v.trim} · ${v.engine_code} (${v.year_from}–${v.year_to})</option>`).join("");
+  if (targetVarId && vars.some(v => v.id === targetVarId)) {
+    selVar.value = targetVarId;
+  }
+  state.selectedVariantId = selVar.value;
+  saveState();
+  applySelectedVariant();
+}
+
+function applySelectedVariant() {
+  const v = getVariant(state.selectedVariantId);
+  const gen = SEED_DATA.generations.find(g => g.id === v.generation_id);
+  const specs = getEffectiveSpecs(v);
+
+  document.getElementById("hdrSub").textContent = `${v.year_to} Toyota Land Cruiser ${gen.code} ${v.trim} · ${v.engine_code} · ${v.market}`;
+  document.getElementById("svgBadge").textContent = v.badge || v.engine_code;
+
+  // Fill override inputs
+  document.getElementById("ovrMainCap").value = specs.mainCap;
+  document.getElementById("ovrMainLvl").value = specs.mainLvl.toFixed(1);
+  document.getElementById("ovrSubCap").value = specs.subCap;
+  document.getElementById("ovrSubLvl").value = specs.subLvl.toFixed(1);
+  document.getElementById("ovrConsHwy").value = specs.consHwy;
+  document.getElementById("ovrConsCity").value = specs.consCity;
+
+  // Render spec card with verification badges
+  const mainT = v.tanks.find(t => t.role === "main") || {};
+  const subT = v.tanks.find(t => t.role === "sub") || {};
+  document.getElementById("variantSpecCard").innerHTML = `
+    <div style="font-weight:700;margin-bottom:6px;">${v.market} ${v.trim} — ${v.engine_code} (${v.displacement_cc} cc, ${v.cylinders}-cyl, ${v.transmission})</div>
+    <div style="font-size:0.82rem;margin-bottom:4px;">
+      <strong>Main Tank:</strong> ${mainT.capacity_l !== null ? mainT.capacity_l + " L" : "Unconfirmed"}
+      <span class="status-chip ${mainT.status || "needs_source"}">${SEED_DATA.status_legend[mainT.status] || mainT.status}</span>
+      <div class="stat-sub">${mainT.note || ""}</div>
+    </div>
+    <div style="font-size:0.82rem;margin-bottom:4px;">
+      <strong>Sub Tank:</strong> ${subT.capacity_l !== null ? subT.capacity_l + " L" : "Unconfirmed"}
+      <span class="status-chip ${subT.status || "needs_source"}">${SEED_DATA.status_legend[subT.status] || subT.status}</span>
+      <div class="stat-sub">${subT.note || ""}</div>
+    </div>
+    <div style="font-size:0.82rem;">
+      <strong>OBD Protocol:</strong> <span class="mono">${v.obd.protocol}</span>
+      <span class="status-chip ${v.obd.status}">${SEED_DATA.status_legend[v.obd.status] || v.obd.status}</span>
+    </div>
+  `;
+
+  // OBD tab summary
+  document.getElementById("obdProtoSummary").innerHTML = `
+    <strong>Active Vehicle Protocol:</strong> <span class="mono">${v.obd.protocol}</span><br/>
+    <span class="stat-sub">${v.obd.note || ""}</span>
+  `;
+
+  updateDashboardUI();
+  renderRouteSummary();
+  renderMaintList();
+}
+
+document.getElementById("saveVehicleOvrBtn").addEventListener("click", () => {
+  const v = getVariant(state.selectedVariantId);
+  const mainCap = Math.max(0, Number(document.getElementById("ovrMainCap").value) || 0);
+  const subCap = Math.max(0, Number(document.getElementById("ovrSubCap").value) || 0);
+  const mainLvl = Math.min(mainCap, Math.max(0, Number(document.getElementById("ovrMainLvl").value) || 0));
+  const subLvl = Math.min(subCap, Math.max(0, Number(document.getElementById("ovrSubLvl").value) || 0));
+  const consHwy = Math.max(1, Number(document.getElementById("ovrConsHwy").value) || 16.5);
+  const consCity = Math.max(1, Number(document.getElementById("ovrConsCity").value) || 22.0);
+  setEffectiveSpecs(v.id, { mainCap, mainLvl, subCap, subLvl, consHwy, consCity });
+  updateDashboardUI();
+  renderRouteSummary();
+  alert("Vehicle capacities and levels saved.");
+});
+
+document.getElementById("resetVehicleSeedBtn").addEventListener("click", () => {
+  delete state.vehicleOverrides[state.selectedVariantId];
+  saveState();
+  applySelectedVariant();
+});
+
+// ==================== GPS TELEMETRY & ESTIMATES ====================
+let watchId = null;
+let wakeLock = null;
+let liveLat = null;
+let liveLon = null;
+let smoothedSpeedKmh = 0;
+let lastFixTime = null;
+let lastFixLat = null;
+let lastFixLon = null;
+let lastSpeedMs = 0;
+let speedAlertCooldown = 0;
+
+async function requestWakeLock() {
+  if (!state.optWake || !("wakeLock" in navigator)) return;
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+  } catch (e) {}
+}
+
+function releaseWakeLock() {
+  if (wakeLock) {
+    try { wakeLock.release(); } catch (e) {}
+    wakeLock = null;
+  }
+}
+
+function showBanner(id, msg) {
+  const el = document.getElementById(id);
+  if (!msg) {
+    el.classList.remove("show");
+    el.textContent = "";
+  } else {
+    el.textContent = msg;
+    el.classList.add("show");
+  }
+}
+
+function startGps() {
+  if (!("geolocation" in navigator)) {
+    showBanner("gpsBanner", "Geolocation is not supported in this browser.");
+    return;
+  }
+  if (watchId !== null) return;
+  showBanner("gpsBanner", "");
+  document.getElementById("gpsToggleBtn").textContent = "Stop GPS";
+  document.getElementById("gpsBadge").textContent = "Acquiring...";
+  requestWakeLock();
+
+  watchId = navigator.geolocation.watchPosition(
+    onGpsFix,
+    onGpsError,
+    { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 }
+  );
+}
+
+function stopGps() {
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+  releaseWakeLock();
+  smoothedSpeedKmh = 0;
+  lastFixTime = null;
+  document.getElementById("gpsToggleBtn").textContent = "Start GPS";
+  document.getElementById("gpsDot").className = "dot";
+  document.getElementById("gpsBadge").textContent = "GPS Paused";
+  updateDashboardUI();
+}
+
+document.getElementById("gpsToggleBtn").addEventListener("click", () => {
+  if (watchId === null) startGps();
+  else stopGps();
+});
+
+function onGpsError(err) {
+  document.getElementById("gpsDot").className = "dot danger";
+  document.getElementById("gpsBadge").textContent = "GPS Error";
+  if (err.code === 1) {
+    showBanner("gpsBanner", "GPS error: User denied Geolocation. Open this page via HTTPS (GitHub Pages) or localhost and set Location to Allow in site settings.");
+  } else if (err.code === 2) {
+    showBanner("gpsBanner", "GPS signal unavailable. Move near a window or outdoors.");
+  } else {
+    showBanner("gpsBanner", "GPS timeout waiting for fix. Retrying...");
+  }
+}
+
+function onGpsFix(pos) {
+  const { latitude, longitude, accuracy, speed } = pos.coords;
+  const now = pos.timestamp || Date.now();
+
+  // Ignore wild low-accuracy jumps > 80m
+  if (accuracy && accuracy > 80) {
+    document.getElementById("accText").textContent = Math.round(accuracy);
+    return;
+  }
+
+  showBanner("gpsBanner", "");
+  document.getElementById("gpsDot").className = "dot ok";
+  document.getElementById("gpsBadge").textContent = `GPS ±${Math.round(accuracy || 0)}m`;
+  document.getElementById("accText").textContent = Math.round(accuracy || 0);
+
+  liveLat = latitude;
+  liveLon = longitude;
+
+  let rawSpeedMs = typeof speed === "number" && !Number.isNaN(speed) ? Math.max(0, speed) : 0;
+  let deltaKm = 0;
+  let dtSec = 0;
+
+  if (lastFixTime !== null && lastFixLat !== null) {
+    dtSec = Math.max(0.2, (now - lastFixTime) / 1000);
+    const stepKm = haversineKm(lastFixLat, lastFixLon, latitude, longitude);
+    if (rawSpeedMs === 0 && dtSec > 0 && stepKm < 0.5) {
+      rawSpeedMs = (stepKm * 1000) / dtSec;
+    }
+    // Filter stationary GPS drift (< 2.5 km/h)
+    if (rawSpeedMs * 3.6 >= 2.5 && stepKm < 0.8) {
+      deltaKm = stepKm;
+      state.trip.distKm += deltaKm;
+      state.trip.movingSec += dtSec;
+    }
+  }
+
+  // Exponential speed smoothing
+  const rawKmh = rawSpeedMs * 3.6;
+  smoothedSpeedKmh = rawKmh < 2.5 ? 0 : smoothedSpeedKmh * 0.35 + rawKmh * 0.65;
+
+  // Acceleration / Deceleration for rough throttle & brake estimates
+  const accelMs2 = dtSec > 0 ? (rawSpeedMs - lastSpeedMs) / dtSec : 0;
+  const roughThrottle = smoothedSpeedKmh < 2
+    ? 0
+    : Math.min(100, Math.max(5, Math.round(14 + smoothedSpeedKmh * 0.36 + Math.max(0, accelMs2) * 24)));
+  const roughBrake = accelMs2 < -0.35
+    ? Math.min(100, Math.round(Math.abs(accelMs2) * 26))
+    : 0;
+
+  // Fuel consumption estimate based on vehicle city/highway profile
+  const v = getVariant(state.selectedVariantId);
+  const specs = getEffectiveSpecs(v);
+  if (deltaKm > 0) {
+    const rateL100 = smoothedSpeedKmh >= 75 ? specs.consHwy : specs.consCity;
+    const fuelStepL = (deltaKm * rateL100) / 100;
+    state.trip.fuelUsedL += fuelStepL;
+    if (state.activeTank === "main") {
+      state.trip.mainKm += deltaKm;
+      state.trip.mainFuelL += fuelStepL;
+      setEffectiveSpecs(v.id, { mainLvl: Math.max(0, specs.mainLvl - fuelStepL) });
+    } else {
+      state.trip.subKm += deltaKm;
+      state.trip.subFuelL += fuelStepL;
+      setEffectiveSpecs(v.id, { subLvl: Math.max(0, specs.subLvl - fuelStepL) });
+    }
+  }
+
+  // Speed limit alert
+  if (smoothedSpeedKmh > state.speedLimit) {
+    showBanner("speedBanner", `SPEED ALERT: ${Math.round(smoothedSpeedKmh)} km/h exceeds your ${state.speedLimit} km/h limit!`);
+    if (now - speedAlertCooldown > 8000) {
+      speedAlertCooldown = now;
+      beepAlert(980, 260);
+    }
+  } else {
+    showBanner("speedBanner", "");
+  }
+
+  lastFixTime = now;
+  lastFixLat = latitude;
+  lastFixLon = longitude;
+  lastSpeedMs = rawSpeedMs;
+
+  updateDashboardUI(roughThrottle, roughBrake);
+  renderBordersList();
+  renderRouteSummary();
+}
+
+function estimateRpm(speedKmh) {
+  if (speedKmh < 2) return 750;
+  if (speedKmh < 30) return Math.round(900 + speedKmh * 42);
+  if (speedKmh < 60) return Math.round(1100 + speedKmh * 28);
+  if (speedKmh < 85) return Math.round(1200 + speedKmh * 22);
+  return Math.round(speedKmh * 23.2); // 4th gear lockup ~2320 rpm at 100 km/h
+}
+
+function updateDashboardUI(roughThrottle = 0, roughBrake = 0) {
+  const v = getVariant(state.selectedVariantId);
+  const specs = getEffectiveSpecs(v);
+
+  document.getElementById("speedNum").textContent = Math.round(smoothedSpeedKmh);
+  document.getElementById("hudLimit").textContent = `Limit ${state.speedLimit} km/h`;
+  document.getElementById("hudTank").textContent = state.activeTank === "main" ? "Main Tank" : "Sub Tank";
+
+  document.getElementById("mDist").textContent = `${state.trip.distKm.toFixed(2)} km`;
+  document.getElementById("mTime").textContent = `${formatDuration(state.trip.movingSec)} drive time`;
+  document.getElementById("mRpm").textContent = `${estimateRpm(smoothedSpeedKmh)} rpm`;
+  document.getElementById("mFuelUsed").textContent = `${state.trip.fuelUsedL.toFixed(2)} L`;
+
+  const tripAvgL100 = state.trip.distKm > 0.3
+    ? (state.trip.fuelUsedL / state.trip.distKm) * 100
+    : specs.consHwy;
+  document.getElementById("mAvgCons").textContent = `${tripAvgL100.toFixed(1)} L/100 km`;
+
+  const totalRemL = specs.mainLvl + specs.subLvl;
+  const dteKm = tripAvgL100 > 0 ? (totalRemL / tripAvgL100) * 100 : 0;
+  document.getElementById("mDte").textContent = `${Math.round(dteKm)} km`;
+  document.getElementById("mFuelRem").textContent = `${totalRemL.toFixed(1)} L remaining`;
+
+  document.getElementById("mThrottle").textContent = `${roughThrottle}%`;
+  document.getElementById("mBrake").textContent = `${roughBrake}%`;
+
+  // Dual tank cards
+  document.getElementById("mainCapBadge").textContent = `${specs.mainCap} L`;
+  document.getElementById("mainRemText").textContent = `${specs.mainLvl.toFixed(1)} L`;
+  document.getElementById("mainBar").style.width = `${specs.mainCap > 0 ? Math.min(100, (specs.mainLvl / specs.mainCap) * 100) : 0}%`;
+  const mainAvg = state.trip.mainKm > 0.2 ? (state.trip.mainFuelL / state.trip.mainKm) * 100 : null;
+  document.getElementById("mainEconText").textContent = mainAvg
+    ? `Avg: ${mainAvg.toFixed(1)} L/100 km (${(100 / mainAvg).toFixed(1)} km/L)`
+    : `Baseline: ${specs.consHwy} L/100 km hwy`;
+
+  document.getElementById("subCapBadge").textContent = `${specs.subCap} L`;
+  document.getElementById("subRemText").textContent = `${specs.subLvl.toFixed(1)} L`;
+  document.getElementById("subBar").style.width = `${specs.subCap > 0 ? Math.min(100, (specs.subLvl / specs.subCap) * 100) : 0}%`;
+  const subAvg = state.trip.subKm > 0.2 ? (state.trip.subFuelL / state.trip.subKm) * 100 : null;
+  document.getElementById("subEconText").textContent = subAvg
+    ? `Avg: ${subAvg.toFixed(1)} L/100 km (${(100 / subAvg).toFixed(1)} km/L)`
+    : `Baseline: ${specs.consHwy} L/100 km hwy`;
+
+  // Active tank button styling
+  const useMainBtn = document.getElementById("useMainBtn");
+  const useSubBtn = document.getElementById("useSubBtn");
+  if (state.activeTank === "main") {
+    useMainBtn.classList.add("primary");
+    useMainBtn.textContent = "Active: Main Tank";
+    useSubBtn.classList.remove("primary");
+    useSubBtn.textContent = "Switch to Sub Tank";
+  } else {
+    useSubBtn.classList.add("primary");
+    useSubBtn.textContent = "Active: Sub Tank";
+    useMainBtn.classList.remove("primary");
+    useMainBtn.textContent = "Switch to Main Tank";
+  }
+}
+
+// Controls binding
+document.querySelectorAll(".limit-preset").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.speedLimit = Number(btn.dataset.limit);
+    document.getElementById("customLimitInput").value = state.speedLimit;
+    saveState();
+    updateDashboardUI();
+  });
+});
+
+document.getElementById("customLimitInput").value = state.speedLimit;
+document.getElementById("customLimitInput").addEventListener("input", e => {
+  const val = Number(e.target.value);
+  if (val >= 20 && val <= 260) {
+    state.speedLimit = val;
+    saveState();
+    updateDashboardUI();
+  }
+});
+
+document.getElementById("borderRadiusInput").value = state.borderRadiusKm;
+document.getElementById("borderRadiusInput").addEventListener("input", e => {
+  const val = Number(e.target.value);
+  if (val >= 1 && val <= 50) {
+    state.borderRadiusKm = val;
+    saveState();
+    renderBordersList();
+  }
+});
+
+document.getElementById("optSound").checked = state.optSound;
+document.getElementById("optVibe").checked = state.optVibe;
+document.getElementById("optWake").checked = state.optWake;
+document.getElementById("optSound").addEventListener("change", e => { state.optSound = e.target.checked; saveState(); });
+document.getElementById("optVibe").addEventListener("change", e => { state.optVibe = e.target.checked; saveState(); });
+document.getElementById("optWake").addEventListener("change", e => {
+  state.optWake = e.target.checked;
+  saveState();
+  if (state.optWake && watchId !== null) requestWakeLock();
+  else releaseWakeLock();
+});
+
+document.getElementById("useMainBtn").addEventListener("click", () => { state.activeTank = "main"; saveState(); updateDashboardUI(); });
+document.getElementById("useSubBtn").addEventListener("click", () => { state.activeTank = "sub"; saveState(); updateDashboardUI(); });
+
+document.getElementById("refillFullBtn").addEventListener("click", () => {
+  const v = getVariant(state.selectedVariantId);
+  const specs = getEffectiveSpecs(v);
+  setEffectiveSpecs(v.id, { mainLvl: specs.mainCap, subLvl: specs.subCap });
+  applySelectedVariant();
+});
+
+document.getElementById("resetTripBtn").addEventListener("click", () => {
+  if (!confirm("Reset trip distance, drive time, and trip fuel counters?")) return;
+  state.trip = { distKm: 0, movingSec: 0, fuelUsedL: 0, mainKm: 0, mainFuelL: 0, subKm: 0, subFuelL: 0 };
+  saveState();
+  updateDashboardUI();
+});
+
+// ==================== DYNAMIC GCC BORDERS ====================
+function initBorderRefSelector() {
+  const sel = document.getElementById("borderRefSel");
+  sel.innerHTML = SEED_DATA.cities.map((c, idx) => `<option value="${idx}">${c[0]}</option>`).join("");
+  sel.value = state.borderRefCityIdx || 0;
+  sel.addEventListener("change", () => {
+    state.borderRefCityIdx = Number(sel.value);
+    saveState();
+    renderBordersList();
+  });
+}
+
+function getReferenceCoords() {
+  if (liveLat !== null && liveLon !== null) {
+    return { lat: liveLat, lon: liveLon, label: "Live GPS Location", isLive: true };
+  }
+  const c = SEED_DATA.cities[state.borderRefCityIdx || 0] || SEED_DATA.cities[0];
+  return { lat: c[1], lon: c[2], label: `${c[0]} (City Anchor)`, isLive: false };
+}
+
+function renderBordersList() {
+  const ref = getReferenceCoords();
+  document.getElementById("borderRefLabel").textContent = ref.label;
+
+  const enriched = SEED_DATA.border_crossings.map(b => {
+    const hasCoords = typeof b.lat === "number" && typeof b.lon === "number";
+    const dist = hasCoords ? haversineKm(ref.lat, ref.lon, b.lat, b.lon) : null;
+    return { ...b, hasCoords, dist };
+  });
+
+  enriched.sort((a, b) => {
+    if (a.dist === null) return 1;
+    if (b.dist === null) return -1;
+    return a.dist - b.dist;
+  });
+
+  const nearest = enriched.find(b => b.dist !== null);
+  if (nearest) {
+    document.getElementById("hudBorder").textContent = `${nearest.name.split("/")[0].trim()} ${nearest.dist.toFixed(1)} km`;
+    const alertThreshold = state.borderRadiusKm + (nearest.tolerance_km || 0);
+    if (ref.isLive && nearest.dist <= alertThreshold) {
+      showBanner("borderBanner", `BORDER APPROACH (${nearest.dist.toFixed(1)} km): Approaching ${nearest.name} (${nearest.country_a} ↔ ${nearest.country_b}).`);
+      if (!state.alertedBorders[nearest.id]) {
+        state.alertedBorders[nearest.id] = true;
+        saveState();
+        beepAlert(740, 320);
+      }
+    } else {
+      showBanner("borderBanner", "");
+      if (nearest.dist > alertThreshold + 2 && state.alertedBorders[nearest.id]) {
+        delete state.alertedBorders[nearest.id];
+        saveState();
+      }
+    }
+  }
+
+  document.getElementById("bordersList").innerHTML = enriched.map(b => `
+    <div class="border-item">
+      <div>
+        <strong>${b.name}</strong> <span class="pill">${b.country_a} ↔ ${b.country_b}</span>
+        <span class="status-chip ${b.coord_status}">${b.coord_status}</span>
+        <div class="stat-sub">${b.notes || ""}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-weight:700;font-size:1rem;">${b.dist !== null ? b.dist.toFixed(1) + " km" : "Needs Survey"}</div>
+        <div class="stat-sub">${b.hours || "Hours unverified"}</div>
+      </div>
+    </div>
+  `).join("");
+}
+
+// ==================== TRIP, INTERMEDIATE STOPS & FUEL CALCULATOR ====================
+function initRouteControls() {
+  const originSel = document.getElementById("routeOriginSel");
+  const destSel = document.getElementById("routeDestSel");
+  const stopPreset = document.getElementById("addStopPreset");
+
+  const cityOpts = SEED_DATA.cities.map((c, i) => `<option value="${i}">${c[0]}</option>`).join("");
+  originSel.innerHTML = `<option value="gps">Current Live GPS</option>` + cityOpts;
+  destSel.innerHTML = cityOpts;
+  stopPreset.innerHTML = cityOpts;
+
+  originSel.value = state.route.originIdx === "gps" ? "gps" : String(state.route.originIdx ?? 0);
+  destSel.value = String(state.route.destIdx ?? 4);
+  document.getElementById("customDestName").value = state.route.customDestName || "";
+  document.getElementById("customDestCoords").value = state.route.customDestCoords || "";
+
+  originSel.addEventListener("change", () => { state.route.originIdx = originSel.value; saveState(); renderRouteSummary(); });
+  destSel.addEventListener("change", () => { state.route.destIdx = Number(destSel.value); saveState(); renderRouteSummary(); });
+  document.getElementById("customDestName").addEventListener("input", e => { state.route.customDestName = e.target.value; saveState(); renderRouteSummary(); });
+  document.getElementById("customDestCoords").addEventListener("input", e => { state.route.customDestCoords = e.target.value; saveState(); renderRouteSummary(); });
+
+  document.getElementById("addStopBtn").addEventListener("click", () => {
+    const idx = Number(stopPreset.value);
+    const c = SEED_DATA.cities[idx];
+    if (!c) return;
+    state.route.stops.push({ name: c[0], lat: c[1], lon: c[2] });
+    saveState();
+    renderStopsList();
+    renderRouteSummary();
+  });
+
+  document.getElementById("openMapsTabFromTripBtn").addEventListener("click", () => switchTab("maps"));
+
+  renderStopsList();
+  renderRouteSummary();
+}
+
+function renderStopsList() {
+  const box = document.getElementById("stopsList");
+  if (!state.route.stops.length) {
+    box.innerHTML = `<div class="sub-title" style="margin-bottom:8px;">No intermediate stops added.</div>`;
+    return;
+  }
+  box.innerHTML = state.route.stops.map((st, idx) => `
+    <div class="stop-item">
+      <div>
+        <strong>Stop ${idx + 1}:</strong> ${st.name}
+        <div class="stat-sub">${st.lat.toFixed(4)}, ${st.lon.toFixed(4)}</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn sm" onclick="moveStop(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>↑</button>
+        <button class="btn sm" onclick="moveStop(${idx}, 1)" ${idx === state.route.stops.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="btn danger sm" onclick="removeStop(${idx})">Remove</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+window.moveStop = function(idx, dir) {
+  const target = idx + dir;
+  if (target < 0 || target >= state.route.stops.length) return;
+  const arr = state.route.stops;
+  [arr[idx], arr[target]] = [arr[target], arr[idx]];
+  saveState();
+  renderStopsList();
+  renderRouteSummary();
+};
+
+window.removeStop = function(idx) {
+  state.route.stops.splice(idx, 1);
+  saveState();
+  renderStopsList();
+  renderRouteSummary();
+};
+
+function getRoutePoints() {
+  let origin;
+  if (state.route.originIdx === "gps" && liveLat !== null && liveLon !== null) {
+    origin = { name: "Current GPS", lat: liveLat, lon: liveLon };
+  } else {
+    const idx = state.route.originIdx === "gps" ? 0 : Number(state.route.originIdx || 0);
+    const c = SEED_DATA.cities[idx] || SEED_DATA.cities[0];
+    origin = { name: c[0], lat: c[1], lon: c[2] };
+  }
+
+  let dest;
+  const customParts = (state.route.customDestCoords || "").split(",").map(s => Number(s.trim()));
+  if (customParts.length === 2 && !Number.isNaN(customParts[0]) && !Number.isNaN(customParts[1]) && state.route.customDestCoords.trim() !== "") {
+    dest = {
+      name: state.route.customDestName.trim() || `${customParts[0].toFixed(4)}, ${customParts[1].toFixed(4)}`,
+      lat: customParts[0],
+      lon: customParts[1]
+    };
+  } else {
+    const dCity = SEED_DATA.cities[state.route.destIdx ?? 4] || SEED_DATA.cities[4];
+    dest = {
+      name: state.route.customDestName.trim() || dCity[0],
+      lat: dCity[1],
+      lon: dCity[2]
+    };
+  }
+
+  return [origin, ...state.route.stops, dest];
+}
+
+function renderRouteSummary() {
+  const pts = getRoutePoints();
+  const v = getVariant(state.selectedVariantId);
+  const specs = getEffectiveSpecs(v);
+
+  let straightKm = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    straightKm += haversineKm(pts[i].lat, pts[i].lon, pts[i + 1].lat, pts[i + 1].lon);
+  }
+  // GCC highway road-winding multiplier (~1.16x great-circle distance)
+  const estRoadKm = straightKm * 1.16;
+  const estHours = estRoadKm / 105; // ~105 km/h average highway pace including border/town slows
+  const hrs = Math.floor(estHours);
+  const mins = Math.round((estHours - hrs) * 60);
+
+  const fuelNeededL = (estRoadKm * specs.consHwy) / 100;
+  const totalFuelAvailL = specs.mainLvl + specs.subLvl;
+  const diffFuelL = totalFuelAvailL - fuelNeededL;
+
+  const nextStopDist = pts.length > 1 ? haversineKm(pts[0].lat, pts[0].lon, pts[1].lat, pts[1].lon) * 1.16 : 0;
+
+  document.getElementById("routeSummaryBox").innerHTML = `
+    <div style="font-weight:700;margin-bottom:6px;">${pts.map(p => p.name).join(" → ")}</div>
+    <div class="grid-3">
+      <div>
+        <div class="stat-label">Est. Road Distance</div>
+        <div class="stat-val" style="font-size:1.05rem;">${Math.round(estRoadKm)} km</div>
+        <div class="stat-sub">Next leg: ~${Math.round(nextStopDist)} km</div>
+      </div>
+      <div>
+        <div class="stat-label">Est. Drive Time</div>
+        <div class="stat-val" style="font-size:1.05rem;">${hrs}h ${mins}m</div>
+        <div class="stat-sub">Excl. border queue time</div>
+      </div>
+      <div>
+        <div class="stat-label">Est. Fuel Required</div>
+        <div class="stat-val" style="font-size:1.05rem;">${fuelNeededL.toFixed(1)} L</div>
+        <div class="stat-sub" style="color:${diffFuelL >= 0 ? "#86efac" : "#fca5a5"};">
+          ${diffFuelL >= 0 ? `OK (+${diffFuelL.toFixed(1)} L reserve)` : `Refuel needed (${Math.abs(diffFuelL).toFixed(1)} L short)`}
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Build Google Maps multi-stop URL
+  const originStr = `${pts[0].lat},${pts[0].lon}`;
+  const destStr = `${pts[pts.length - 1].lat},${pts[pts.length - 1].lon}`;
+  const waypoints = pts.slice(1, -1).map(p => `${p.lat},${p.lon}`).join("|");
+  let url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(originStr)}&destination=${encodeURIComponent(destStr)}&travelmode=driving`;
+  if (waypoints) url += `&waypoints=${encodeURIComponent(waypoints)}`;
+  document.getElementById("gmapsExternalLink").href = url;
+}
+
+function renderMapsEmbed() {
+  const pts = getRoutePoints();
+  const origin = pts[0];
+  const dest = pts[pts.length - 1];
+  document.getElementById("mapsRouteCaption").textContent = `Route: ${pts.map(p => p.name).join(" → ")}`;
+  const embedUrl = `https://maps.google.com/maps?saddr=${origin.lat},${origin.lon}&daddr=${dest.lat},${dest.lon}&output=embed`;
+  document.getElementById("mapsContainer").innerHTML = `
+    <iframe title="Route Map" src="${embedUrl}" width="100%" height="100%" style="border:0;" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  `;
+}
+
+// ==================== CABLE CODE CHECK (FLASH CODES + WEB SERIAL) ====================
+function lookupFlashCodes() {
+  const query = document.getElementById("flashCodeInput").value.trim();
+  const table = SEED_DATA.flash_code_tables["rm321e-1fz-fe"];
+  const entries = Object.entries(table.codes).filter(([code]) => !query || code === query);
+  const box = document.getElementById("flashCodeResult");
+
+  if (!entries.length) {
+    box.innerHTML = `<div class="stat-box">Code <strong>${query}</strong> not found in RM321E table. Valid codes: ${Object.keys(table.codes).join(", ")}.</div>`;
+    return;
+  }
+  box.innerHTML = entries.map(([code, [meaning, area]]) => `
+    <div class="maint-item">
+      <div>
+        <strong class="mono">Code ${code}:</strong> ${meaning}
+        <div class="stat-sub"><strong>Trouble Area:</strong> ${area}</div>
+      </div>
+    </div>
+  `).join("");
+}
+
+document.getElementById("lookupFlashBtn").addEventListener("click", lookupFlashCodes);
+lookupFlashCodes();
+
+let serialPort = null;
+document.getElementById("serialConnectBtn").addEventListener("click", async () => {
+  const log = document.getElementById("serialLog");
+  if (!("serial" in navigator)) {
+    log.textContent = "Web Serial API is not supported on this mobile browser. Use desktop Chrome/Edge for USB OBD adapters, or use the 2-digit DLC3 lookup above.";
+    return;
+  }
+  try {
+    serialPort = await navigator.serial.requestPort();
+    await serialPort.open({ baudRate: 38400 });
+    log.textContent = "Connected to serial adapter at 38400 baud.
+";
+    document.getElementById("serialReadDtcBtn").disabled = false;
+    document.getElementById("serialDisconnectBtn").disabled = false;
+  } catch (e) {
+    log.textContent = `Connection canceled or failed: ${e.message}`;
+  }
+});
+
+document.getElementById("serialReadDtcBtn").addEventListener("click", async () => {
+  if (!serialPort || !serialPort.writable) return;
+  const log = document.getElementById("serialLog");
+  try {
+    const writer = serialPort.writable.getWriter();
+    await writer.write(new TextEncoder().encode("03"));
+    writer.releaseLock();
+    log.textContent += "> Sent Mode 03 (Read Stored DTCs)
+";
+  } catch (e) {
+    log.textContent += `Error sending command: ${e.message}
+`;
+  }
+});
+
+document.getElementById("serialDisconnectBtn").addEventListener("click", async () => {
+  if (serialPort) {
+    try { await serialPort.close(); } catch (e) {}
+    serialPort = null;
+  }
+  document.getElementById("serialReadDtcBtn").disabled = true;
+  document.getElementById("serialDisconnectBtn").disabled = true;
+  document.getElementById("serialLog").textContent += "Disconnected.
+";
+});
+
+// ==================== MAINTENANCE & HEALTH ====================
+function renderHealthGrid() {
+  const grid = document.getElementById("healthGrid");
+  grid.innerHTML = Object.entries(state.health).map(([item, status]) => `
+    <div class="stat-box" style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+      <span style="font-size:0.84rem;font-weight:600;">${item}</span>
+      <select style="width:auto;padding:5px 8px;font-size:0.78rem;" onchange="updateHealth('${item}', this.value)">
+        <option value="ok" ${status === "ok" ? "selected" : ""}>OK</option>
+        <option value="watch" ${status === "watch" ? "selected" : ""}>Watch</option>
+        <option value="fix" ${status === "fix" ? "selected" : ""}>Needs Fix</option>
+      </select>
+    </div>
+  `).join("");
+}
+
+window.updateHealth = function(item, val) {
+  state.health[item] = val;
+  saveState();
+};
+
+function getMaintItemsForCurrentVariant() {
+  const v = getVariant(state.selectedVariantId);
+  if (!state.maintByVariant[v.id]) {
+    state.maintByVariant[v.id] = (v.maintenance_template || []).map(row => ({
+      title: row[0],
+      category: row[1],
+      status: row[2] || "Check",
+      due: row[3] || ""
+    }));
+    saveState();
+  }
+  return state.maintByVariant[v.id];
+}
+
+function renderMaintList() {
+  const items = getMaintItemsForCurrentVariant();
+  document.getElementById("maintList").innerHTML = items.map((m, idx) => `
+    <div class="maint-item">
+      <div>
+        <strong>${m.title}</strong> <span class="pill">${m.category || "General"}</span>
+        <div class="stat-sub">${m.due ? "Note / Date: " + m.due : ""}</div>
+      </div>
+      <div class="btn-row">
+        <select style="width:auto;padding:5px 8px;font-size:0.78rem;" onchange="setMaintStatus(${idx}, this.value)">
+          <option value="Done" ${m.status === "Done" ? "selected" : ""}>Done</option>
+          <option value="Passed" ${m.status === "Passed" ? "selected" : ""}>Passed</option>
+          <option value="Watch" ${m.status === "Watch" ? "selected" : ""}>Watch</option>
+          <option value="Check" ${m.status === "Check" ? "selected" : ""}>Check</option>
+        </select>
+        <button class="btn danger sm" onclick="deleteMaint(${idx})">×</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+window.setMaintStatus = function(idx, val) {
+  const items = getMaintItemsForCurrentVariant();
+  if (items[idx]) items[idx].status = val;
+  saveState();
+};
+
+window.deleteMaint = function(idx) {
+  const items = getMaintItemsForCurrentVariant();
+  items.splice(idx, 1);
+  saveState();
+  renderMaintList();
+};
+
+document.getElementById("addMaintBtn").addEventListener("click", () => {
+  const title = document.getElementById("newMaintTitle").value.trim();
+  if (!title) return;
+  const category = document.getElementById("newMaintCat").value.trim() || "General";
+  const due = document.getElementById("newMaintDue").value.trim();
+  getMaintItemsForCurrentVariant().unshift({ title, category, status: "Check", due });
+  document.getElementById("newMaintTitle").value = "";
+  document.getElementById("newMaintCat").value = "";
+  document.getElementById("newMaintDue").value = "";
+  saveState();
+  renderMaintList();
+});
+
+// ==================== BOOT ====================
+initVehicleSelectors();
+initBorderRefSelector();
+initRouteControls();
+renderHealthGrid();
+renderBordersList();
+checkInternetReachable();
+</script>
+</body>
+</html>
